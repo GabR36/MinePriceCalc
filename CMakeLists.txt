@@ -19,6 +19,7 @@ set(SOURCES
     techniqueswidget.cpp
     sessionswidget.cpp
     calculatorwidget.cpp
+    selllistwidget.cpp
 )
 
 set(HEADERS
@@ -31,6 +32,7 @@ set(HEADERS
     techniqueswidget.h
     sessionswidget.h
     calculatorwidget.h
+    selllistwidget.h
 )
 
 add_executable(minepricecalc ${SOURCES} ${HEADERS})

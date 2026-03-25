@@ -239,16 +239,26 @@ void CalculatorWidget::showPriceResult(const PriceCalculationResult& result, con
 void CalculatorWidget::saveOwnPrices() {
     if (m_last_avg.technique_id < 0) return;
     int tech_id = m_last_avg.technique_id;
+
+    // Remove preços antigos desta técnica para não deixar valores obsoletos
+    Database::instance().deleteOwnPricesByTechnique(tech_id);
+
     int count = 0;
     for (const auto& ipr : m_last_result.income_items) {
         if (ipr.price_per_unit > 0) {
             Database::instance().setOwnPrice(ipr.item_id, tech_id, ipr.price_per_unit);
+            // Marca o item para usar preço próprio como custo em outras técnicas
+            Item it = Database::instance().getItem(ipr.item_id);
+            if (it.id >= 0 && it.preferred_price_source != PriceSource::Own) {
+                it.preferred_price_source = PriceSource::Own;
+                Database::instance().updateItem(it);
+            }
             ++count;
         }
     }
     QMessageBox::information(this, "Salvo",
         QString("Preços próprios salvos para %1 item(ns).\n"
-                "Para usar esses preços como custo em outras técnicas, "
-                "vá em Itens e mude a 'Fonte de Preço Preferida' para 'Preço próprio'.")
+                "Esses itens agora usam o preço de produção como custo em outras técnicas.")
         .arg(count));
+    emit pricesSaved();
 }

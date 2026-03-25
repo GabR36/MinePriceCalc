@@ -57,11 +57,13 @@ public:
     QList<SessionEquipment> getSessionEquipment(int session_id);
     bool                    setSessionEquipment(int session_id, const QList<SessionEquipment>& equips);
 
-    // Own prices
-    QList<OwnPrice> getOwnPrices();
+    // Own prices / sell list
+    QList<OwnPrice>     getOwnPrices();
+    QList<SellableItem> getSellableItems();
     double          getOwnPrice(int item_id);   // -1 se não encontrado
     bool            setOwnPrice(int item_id, int technique_id, double price);
     bool            deleteOwnPrice(int item_id);
+    bool            deleteOwnPricesByTechnique(int technique_id);
 
     // Calculations
     AverageSession          calculateAverageSession(int technique_id);

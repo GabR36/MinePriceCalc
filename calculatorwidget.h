@@ -14,6 +14,9 @@ public:
     explicit CalculatorWidget(QWidget* parent = nullptr);
     void refreshTechniques();
 
+signals:
+    void pricesSaved();
+
 private slots:
     void calculate();
     void saveOwnPrices();

@@ -547,10 +547,43 @@ bool Database::setOwnPrice(int item_id, int technique_id, double price) {
     return true;
 }
 
+QList<SellableItem> Database::getSellableItems() {
+    QList<SellableItem> list;
+    // Só retorna itens onde preço próprio <= preço de mercado (ou sem preço de mercado)
+    QSqlQuery q(
+        "SELECT op.item_id, i.name AS item_name, op.technique_id, t.name AS technique_name, op.price AS own_price "
+        "FROM own_prices op "
+        "JOIN items i ON i.id = op.item_id "
+        "JOIN techniques t ON t.id = op.technique_id "
+        "LEFT JOIN market_prices mp ON mp.item_id = op.item_id "
+        "WHERE mp.price IS NULL OR op.price <= mp.price "
+        "ORDER BY i.name"
+    );
+    while (q.next()) {
+        SellableItem si;
+        si.item_id        = q.value("item_id").toInt();
+        si.item_name      = q.value("item_name").toString();
+        si.technique_id   = q.value("technique_id").toInt();
+        si.technique_name = q.value("technique_name").toString();
+        si.own_price      = q.value("own_price").toDouble();
+        si.market_price   = getMarketPrice(si.item_id);
+        list << si;
+    }
+    return list;
+}
+
 bool Database::deleteOwnPrice(int item_id) {
     QSqlQuery q;
     q.prepare("DELETE FROM own_prices WHERE item_id=?");
     q.addBindValue(item_id);
+    if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
+    return true;
+}
+
+bool Database::deleteOwnPricesByTechnique(int technique_id) {
+    QSqlQuery q;
+    q.prepare("DELETE FROM own_prices WHERE technique_id=?");
+    q.addBindValue(technique_id);
     if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
     return true;
 }

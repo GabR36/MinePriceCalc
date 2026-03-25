@@ -96,6 +96,15 @@ struct OwnPrice {
     QString calculated_at;
 };
 
+struct SellableItem {
+    int     item_id;
+    QString item_name;
+    int     technique_id;
+    QString technique_name;
+    double  own_price;
+    double  market_price;   // -1 se não disponível
+};
+
 // ---- Resultados de cálculo ----
 
 struct AvgSessionItem {
