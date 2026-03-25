@@ -62,7 +62,6 @@ struct Technique {
     int     id          = -1;
     QString name;
     QString description;
-    double  melt        = 0.0;  // valor/hora gerado pelo trabalho
 };
 
 struct Session {

@@ -16,7 +16,6 @@ public:
 private:
     QLineEdit*      m_name;
     QTextEdit*      m_description;
-    QDoubleSpinBox* m_melt;
     int             m_edit_id;
 };
 
@@ -29,9 +28,11 @@ private slots:
     void addTechnique();
     void editTechnique();
     void deleteTechnique();
+    void saveMelt();
 private:
-    QTableWidget* m_table;
-    QPushButton*  m_btn_add;
-    QPushButton*  m_btn_edit;
-    QPushButton*  m_btn_del;
+    QDoubleSpinBox* m_melt;
+    QTableWidget*   m_table;
+    QPushButton*    m_btn_add;
+    QPushButton*    m_btn_edit;
+    QPushButton*    m_btn_del;
 };

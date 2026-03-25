@@ -57,6 +57,10 @@ public:
     QList<SessionEquipment> getSessionEquipment(int session_id);
     bool                    setSessionEquipment(int session_id, const QList<SessionEquipment>& equips);
 
+    // Global settings
+    double  getMelt();
+    bool    setMelt(double value);
+
     // Own prices / sell list
     QList<OwnPrice>     getOwnPrices();
     QList<SellableItem> getSellableItems();

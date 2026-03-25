@@ -38,6 +38,11 @@ bool Database::createTables() {
     };
 
     return exec(R"(
+        CREATE TABLE IF NOT EXISTS settings (
+            key   TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        )
+    )") && exec(R"(
         CREATE TABLE IF NOT EXISTS items (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
@@ -75,8 +80,7 @@ bool Database::createTables() {
         CREATE TABLE IF NOT EXISTS techniques (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
-            description TEXT NOT NULL DEFAULT '',
-            melt REAL NOT NULL DEFAULT 0
+            description TEXT NOT NULL DEFAULT ''
         )
     )") && exec(R"(
         CREATE TABLE IF NOT EXISTS sessions (
@@ -315,13 +319,12 @@ bool Database::deleteEquipmentType(int id) {
 
 QList<Technique> Database::getTechniques() {
     QList<Technique> list;
-    QSqlQuery q("SELECT * FROM techniques ORDER BY name");
+    QSqlQuery q("SELECT id,name,description FROM techniques ORDER BY name");
     while (q.next()) {
         Technique t;
         t.id          = q.value("id").toInt();
         t.name        = q.value("name").toString();
         t.description = q.value("description").toString();
-        t.melt        = q.value("melt").toDouble();
         list << t;
     }
     return list;
@@ -329,15 +332,14 @@ QList<Technique> Database::getTechniques() {
 
 Technique Database::getTechnique(int id) {
     QSqlQuery q;
-    q.prepare("SELECT * FROM techniques WHERE id=?");
+    q.prepare("SELECT id,name,description FROM techniques WHERE id=?");
     q.addBindValue(id);
     q.exec();
     if (q.next()) {
         Technique t;
-        t.id = q.value("id").toInt();
-        t.name = q.value("name").toString();
+        t.id          = q.value("id").toInt();
+        t.name        = q.value("name").toString();
         t.description = q.value("description").toString();
-        t.melt = q.value("melt").toDouble();
         return t;
     }
     return {};
@@ -345,20 +347,18 @@ Technique Database::getTechnique(int id) {
 
 int Database::addTechnique(const Technique& t) {
     QSqlQuery q;
-    q.prepare("INSERT INTO techniques (name,description,melt) VALUES (?,?,?)");
+    q.prepare("INSERT INTO techniques (name,description) VALUES (?,?)");
     q.addBindValue(t.name);
     q.addBindValue(t.description);
-    q.addBindValue(t.melt);
     if (!q.exec()) { m_last_error = q.lastError().text(); return -1; }
     return q.lastInsertId().toInt();
 }
 
 bool Database::updateTechnique(const Technique& t) {
     QSqlQuery q;
-    q.prepare("UPDATE techniques SET name=?,description=?,melt=? WHERE id=?");
+    q.prepare("UPDATE techniques SET name=?,description=? WHERE id=?");
     q.addBindValue(t.name);
     q.addBindValue(t.description);
-    q.addBindValue(t.melt);
     q.addBindValue(t.id);
     if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
     return true;
@@ -368,6 +368,23 @@ bool Database::deleteTechnique(int id) {
     QSqlQuery q;
     q.prepare("DELETE FROM techniques WHERE id=?");
     q.addBindValue(id);
+    if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
+    return true;
+}
+
+// ---- Global settings ----
+
+double Database::getMelt() {
+    QSqlQuery q("SELECT value FROM settings WHERE key='melt'");
+    if (q.next()) return q.value(0).toString().toDouble();
+    return 0.0;
+}
+
+bool Database::setMelt(double value) {
+    QSqlQuery q;
+    q.prepare("INSERT INTO settings (key,value) VALUES ('melt',?)"
+              " ON CONFLICT(key) DO UPDATE SET value=excluded.value");
+    q.addBindValue(QString::number(value, 'f', 10));
     if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
     return true;
 }
@@ -699,11 +716,9 @@ PriceCalculationResult Database::calculatePrice(const AverageSession& avg) {
     PriceCalculationResult result;
     if (avg.technique_id < 0 || avg.session_count == 0) return result;
 
-    Technique tech = getTechnique(avg.technique_id);
-
-    // Valor total = (tempo em horas) * melt
+    // Valor total = (tempo em horas) * melt global
     double avg_hours = avg.avg_duration_sec / 3600.0;
-    result.total_value = avg_hours * tech.melt;
+    result.total_value = avg_hours * getMelt();
 
     const int excl = avg.technique_id;  // ignora preços próprios desta mesma técnica
 
