@@ -142,7 +142,7 @@ void CalculatorWidget::showAverageSession(const AverageSession& avg) {
 
     m_avg_items_table->setRowCount(0);
     for (const auto& asi : avg.items) {
-        double eff_price = Database::instance().getEffectivePrice(asi.item_id);
+        double eff_price = Database::instance().getEffectivePrice(asi.item_id, avg.technique_id);
         int row = m_avg_items_table->rowCount();
         m_avg_items_table->insertRow(row);
         m_avg_items_table->setItem(row, 0, new QTableWidgetItem(asi.item_name));
@@ -165,7 +165,7 @@ void CalculatorWidget::showAverageSession(const AverageSession& avg) {
         double depr_per_use = 0.0;
         double depr_avg = 0.0;
         if (aeu.equipment_item_id >= 0) {
-            eq_price = Database::instance().getEffectivePrice(aeu.equipment_item_id);
+            eq_price = Database::instance().getEffectivePrice(aeu.equipment_item_id, avg.technique_id);
         }
 
         // Get total_uses

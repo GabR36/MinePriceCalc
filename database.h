@@ -60,7 +60,7 @@ public:
     // Own prices / sell list
     QList<OwnPrice>     getOwnPrices();
     QList<SellableItem> getSellableItems();
-    double          getOwnPrice(int item_id);   // -1 se não encontrado
+    double          getOwnPrice(int item_id, int exclude_technique_id = -1);   // -1 se não encontrado
     bool            setOwnPrice(int item_id, int technique_id, double price);
     bool            deleteOwnPrice(int item_id);
     bool            deleteOwnPricesByTechnique(int technique_id);
@@ -68,8 +68,9 @@ public:
     // Calculations
     AverageSession          calculateAverageSession(int technique_id);
     PriceCalculationResult  calculatePrice(const AverageSession& avg);
-    double                  getEffectivePrice(int item_id);   // usa preferred_price_source
-    double                  getRecipePrice(int item_id, int depth = 0);
+    // exclude_technique_id: ignora preços próprios gerados por essa técnica (evita circularidade)
+    double                  getEffectivePrice(int item_id, int exclude_technique_id = -1);
+    double                  getRecipePrice(int item_id, int depth = 0, int exclude_technique_id = -1);
 
 private:
     Database() = default;

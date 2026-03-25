@@ -525,10 +525,16 @@ QList<OwnPrice> Database::getOwnPrices() {
     return list;
 }
 
-double Database::getOwnPrice(int item_id) {
+double Database::getOwnPrice(int item_id, int exclude_technique_id) {
     QSqlQuery q;
-    q.prepare("SELECT price FROM own_prices WHERE item_id=?");
-    q.addBindValue(item_id);
+    if (exclude_technique_id >= 0) {
+        q.prepare("SELECT price FROM own_prices WHERE item_id=? AND technique_id != ?");
+        q.addBindValue(item_id);
+        q.addBindValue(exclude_technique_id);
+    } else {
+        q.prepare("SELECT price FROM own_prices WHERE item_id=?");
+        q.addBindValue(item_id);
+    }
     q.exec();
     if (q.next()) return q.value(0).toDouble();
     return -1.0;
@@ -590,34 +596,34 @@ bool Database::deleteOwnPricesByTechnique(int technique_id) {
 
 // ---- Calculations ----
 
-double Database::getRecipePrice(int item_id, int depth) {
+double Database::getRecipePrice(int item_id, int depth, int exclude_technique_id) {
     if (depth > 10) return -1.0;  // evitar ciclo infinito
     auto recipes = getRecipes(item_id);
     if (recipes.isEmpty()) return -1.0;
     double total = 0.0;
     for (const auto& r : recipes) {
-        double p = getEffectivePrice(r.component_id);
+        double p = getEffectivePrice(r.component_id, exclude_technique_id);
         if (p < 0) return -1.0;  // componente sem preço
         total += p * r.quantity;
     }
     return total;
 }
 
-double Database::getEffectivePrice(int item_id) {
+double Database::getEffectivePrice(int item_id, int exclude_technique_id) {
     Item item = getItem(item_id);
     if (item.id < 0) return -1.0;
 
     switch (item.preferred_price_source) {
     case PriceSource::Own: {
-        double p = getOwnPrice(item_id);
+        double p = getOwnPrice(item_id, exclude_technique_id);
         if (p >= 0) return p;
         // fallback: mercado
         p = getMarketPrice(item_id);
         if (p >= 0) return p;
-        return getRecipePrice(item_id);
+        return getRecipePrice(item_id, 0, exclude_technique_id);
     }
     case PriceSource::Recipe: {
-        double p = getRecipePrice(item_id);
+        double p = getRecipePrice(item_id, 0, exclude_technique_id);
         if (p >= 0) return p;
         return getMarketPrice(item_id);
     }
@@ -629,7 +635,7 @@ double Database::getEffectivePrice(int item_id) {
             p = getMarketPrice(item.base_item_id);
         if (p >= 0) return p;
         // fallback: receita
-        return getRecipePrice(item_id);
+        return getRecipePrice(item_id, 0, exclude_technique_id);
     }
 }
 
@@ -699,10 +705,12 @@ PriceCalculationResult Database::calculatePrice(const AverageSession& avg) {
     double avg_hours = avg.avg_duration_sec / 3600.0;
     result.total_value = avg_hours * tech.melt;
 
+    const int excl = avg.technique_id;  // ignora preços próprios desta mesma técnica
+
     // Custo de depreciação de equipamentos
     for (const auto& aeu : avg.equipment_uses) {
         if (aeu.equipment_item_id < 0) continue;
-        double eq_price = getEffectivePrice(aeu.equipment_item_id);
+        double eq_price = getEffectivePrice(aeu.equipment_item_id, excl);
         if (eq_price < 0) continue;
         // Custo = (preço / usos_totais) * usos_médios
         // Precisa do total_uses do equipment type
@@ -720,7 +728,7 @@ PriceCalculationResult Database::calculatePrice(const AverageSession& avg) {
     // Custo das despesas
     for (const auto& asi : avg.items) {
         if (!asi.is_expense) continue;
-        double price = getEffectivePrice(asi.item_id);
+        double price = getEffectivePrice(asi.item_id, excl);
         if (price < 0) price = 0.0;
         ItemPriceResult ipr;
         ipr.item_id       = asi.item_id;
@@ -756,7 +764,7 @@ PriceCalculationResult Database::calculatePrice(const AverageSession& avg) {
     QList<ItemPriceResult> income_results;
     for (int i = 0; i < income_items.size(); ++i) {
         const auto& asi = income_items[i];
-        double mkt = getEffectivePrice(asi.item_id);
+        double mkt = getEffectivePrice(asi.item_id, excl);
 
         ItemPriceResult ipr;
         ipr.item_id         = asi.item_id;
