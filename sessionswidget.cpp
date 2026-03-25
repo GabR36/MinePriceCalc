@@ -23,7 +23,7 @@ static void makeSearchable(QComboBox* combo) {
 SessionDialog::SessionDialog(QWidget* parent, int edit_id, int default_technique_id)
     : QDialog(parent), m_edit_id(edit_id)
 {
-    setWindowTitle(edit_id < 0 ? "Nova Sessão" : "Editar Sessão");
+    setWindowTitle(edit_id < 0 ? "New Session" : "Edit Session");
     setMinimumSize(700, 600);
 
     auto* scroll_content = new QWidget;
@@ -39,7 +39,7 @@ SessionDialog::SessionDialog(QWidget* parent, int edit_id, int default_technique
         int idx = m_technique->findData(default_technique_id);
         if (idx >= 0) m_technique->setCurrentIndex(idx);
     }
-    form->addRow("Técnica:", m_technique);
+    form->addRow("Technique:", m_technique);
 
     // Duration
     auto* dur_layout = new QHBoxLayout;
@@ -50,35 +50,35 @@ SessionDialog::SessionDialog(QWidget* parent, int edit_id, int default_technique
     dur_layout->addWidget(m_minutes); dur_layout->addWidget(new QLabel("m"));
     dur_layout->addWidget(m_seconds); dur_layout->addWidget(new QLabel("s"));
     dur_layout->addStretch();
-    form->addRow("Duração:", dur_layout);
+    form->addRow("Duration:", dur_layout);
 
     m_date = new QDateTimeEdit(QDateTime::currentDateTime());
     m_date->setDisplayFormat("dd/MM/yyyy HH:mm");
-    form->addRow("Data/hora:", m_date);
+    form->addRow("Date/time:", m_date);
 
     m_notes = new QTextEdit;
     m_notes->setMaximumHeight(50);
-    form->addRow("Notas:", m_notes);
+    form->addRow("Notes:", m_notes);
 
     main_form->addLayout(form);
 
     // Items table
-    auto* items_group = new QGroupBox("Itens da Sessão");
+    auto* items_group = new QGroupBox("Session Items");
     auto* items_layout = new QVBoxLayout(items_group);
-    auto* items_hint = new QLabel("<b>Despesa</b> = item consumido (ingrediente, combustível). "
-                                   "<b>Ganho</b> = item obtido (produto).");
+    auto* items_hint = new QLabel("<b>Expense</b> = consumed item (ingredient, fuel). "
+                                   "<b>Income</b> = obtained item (product).");
     items_hint->setWordWrap(true);
     items_layout->addWidget(items_hint);
 
     m_items_table = new QTableWidget(0, 4);
-    m_items_table->setHorizontalHeaderLabels({"Item", "Quantidade", "Tipo", ""});
+    m_items_table->setHorizontalHeaderLabels({"Item", "Quantity", "Type", ""});
     m_items_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_items_table->setMinimumHeight(160);
     items_layout->addWidget(m_items_table);
 
     auto* item_btns = new QHBoxLayout;
-    auto* add_expense = new QPushButton("+ Despesa (gasto)");
-    auto* add_income  = new QPushButton("+ Ganho (obtido)");
+    auto* add_expense = new QPushButton("+ Expense");
+    auto* add_income  = new QPushButton("+ Income");
     item_btns->addWidget(add_expense);
     item_btns->addWidget(add_income);
     item_btns->addStretch();
@@ -86,14 +86,14 @@ SessionDialog::SessionDialog(QWidget* parent, int edit_id, int default_technique
     main_form->addWidget(items_group);
 
     // Equipment table
-    auto* equip_group = new QGroupBox("Equipamentos Usados (depreciação)");
+    auto* equip_group = new QGroupBox("Equipment Used (depreciation)");
     auto* equip_layout = new QVBoxLayout(equip_group);
     m_equip_table = new QTableWidget(0, 3);
-    m_equip_table->setHorizontalHeaderLabels({"Equipamento", "Usos", ""});
+    m_equip_table->setHorizontalHeaderLabels({"Equipment", "Uses", ""});
     m_equip_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_equip_table->setMinimumHeight(100);
     equip_layout->addWidget(m_equip_table);
-    auto* add_equip = new QPushButton("+ Equipamento");
+    auto* add_equip = new QPushButton("+ Equipment");
     equip_layout->addWidget(add_equip);
     main_form->addWidget(equip_group);
 
@@ -104,8 +104,8 @@ SessionDialog::SessionDialog(QWidget* parent, int edit_id, int default_technique
     scroll->setFrameShape(QFrame::NoFrame);
 
     auto* btns = new QHBoxLayout;
-    auto* ok  = new QPushButton("Salvar");
-    auto* can = new QPushButton("Cancelar");
+    auto* ok  = new QPushButton("Save");
+    auto* can = new QPushButton("Cancel");
     btns->addStretch();
     btns->addWidget(ok);
     btns->addWidget(can);
@@ -161,8 +161,8 @@ void SessionDialog::addItemRow(int item_id, double qty, bool is_expense) {
     m_items_table->setCellWidget(row, 1, spin);
 
     auto* type_combo = new QComboBox;
-    type_combo->addItem("Despesa (gasto)", true);
-    type_combo->addItem("Ganho (obtido)", false);
+    type_combo->addItem("Expense", true);
+    type_combo->addItem("Income", false);
     type_combo->setCurrentIndex(is_expense ? 0 : 1);
     m_items_table->setCellWidget(row, 2, type_combo);
 
@@ -183,7 +183,7 @@ void SessionDialog::addEquipmentRow(int eq_id, int uses) {
     auto equip_types = Database::instance().getEquipmentTypes();
     if (equip_types.isEmpty()) {
         QMessageBox::information(this, "Info",
-            "Nenhum equipamento cadastrado. Cadastre em Equipamentos primeiro.");
+            "No equipment registered. Register in the Equipment tab first.");
         return;
     }
 
@@ -267,18 +267,18 @@ SessionsWidget::SessionsWidget(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
 
     auto* filter_layout = new QHBoxLayout;
-    filter_layout->addWidget(new QLabel("Filtrar por técnica:"));
+    filter_layout->addWidget(new QLabel("Filter by technique:"));
     m_filter_technique = new QComboBox;
-    m_filter_technique->addItem("(todas)", -1);
+    m_filter_technique->addItem("(all)", -1);
     for (const auto& t : Database::instance().getTechniques())
         m_filter_technique->addItem(t.name, t.id);
     makeSearchable(m_filter_technique);
     filter_layout->addWidget(m_filter_technique);
     filter_layout->addStretch();
 
-    m_btn_add  = new QPushButton("Nova Sessão");
-    m_btn_edit = new QPushButton("Editar");
-    m_btn_del  = new QPushButton("Excluir");
+    m_btn_add  = new QPushButton("New Session");
+    m_btn_edit = new QPushButton("Edit");
+    m_btn_del  = new QPushButton("Delete");
     filter_layout->addWidget(m_btn_add);
     filter_layout->addWidget(m_btn_edit);
     filter_layout->addWidget(m_btn_del);
@@ -286,7 +286,7 @@ SessionsWidget::SessionsWidget(QWidget* parent) : QWidget(parent) {
 
     m_table = new QTableWidget;
     m_table->setColumnCount(6);
-    m_table->setHorizontalHeaderLabels({"ID", "Técnica", "Duração", "Data", "Itens (ganhos)", "Notas"});
+    m_table->setHorizontalHeaderLabels({"ID", "Technique", "Duration", "Date", "Items (income)", "Notes"});
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_table->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -349,13 +349,13 @@ void SessionsWidget::addSession() {
 
     Session s = dlg.session();
     if (s.duration_seconds <= 0) {
-        QMessageBox::warning(this, "Erro", "Duração deve ser maior que zero.");
+        QMessageBox::warning(this, "Error", "Duration must be greater than zero.");
         return;
     }
 
     int id = Database::instance().addSession(s);
     if (id < 0) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     Database::instance().setSessionItems(id, dlg.sessionItems());
@@ -373,7 +373,7 @@ void SessionsWidget::editSession() {
 
     Session s = dlg.session();
     if (!Database::instance().updateSession(s)) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     Database::instance().setSessionItems(id, dlg.sessionItems());
@@ -385,9 +385,9 @@ void SessionsWidget::deleteSession() {
     int row = m_table->currentRow();
     if (row < 0) return;
     int id = m_table->item(row, 0)->text().toInt();
-    if (QMessageBox::question(this, "Confirmar", "Excluir sessão?") != QMessageBox::Yes) return;
+    if (QMessageBox::question(this, "Confirm", "Delete session?") != QMessageBox::Yes) return;
     if (!Database::instance().deleteSession(id)) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     refresh();

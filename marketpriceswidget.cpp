@@ -21,7 +21,7 @@ static void makeSearchable(QComboBox* combo) {
 MarketPriceDialog::MarketPriceDialog(QWidget* parent, int item_id)
     : QDialog(parent)
 {
-    setWindowTitle("Preço de Mercado");
+    setWindowTitle("Market Price");
     auto* form = new QFormLayout;
 
     m_item = new QComboBox;
@@ -39,15 +39,15 @@ MarketPriceDialog::MarketPriceDialog(QWidget* parent, int item_id)
     m_price->setMaximum(9999999.0);
     m_price->setDecimals(4);
     m_price->setSingleStep(0.1);
-    form->addRow("Menor preço encontrado:", m_price);
+    form->addRow("Lowest price found:", m_price);
 
     m_notes = new QLineEdit;
-    m_notes->setPlaceholderText("ex: Bazaar, loja fulano...");
-    form->addRow("Fonte / Notas:", m_notes);
+    m_notes->setPlaceholderText("e.g.: Bazaar, player shop...");
+    form->addRow("Source / Notes:", m_notes);
 
     auto* btns = new QHBoxLayout;
     auto* ok  = new QPushButton("OK");
-    auto* can = new QPushButton("Cancelar");
+    auto* can = new QPushButton("Cancel");
     btns->addStretch();
     btns->addWidget(ok);
     btns->addWidget(can);
@@ -70,9 +70,9 @@ MarketPricesWidget::MarketPricesWidget(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
 
     auto* btn_layout = new QHBoxLayout;
-    m_btn_add  = new QPushButton("Cadastrar Preço");
-    m_btn_edit = new QPushButton("Editar");
-    m_btn_del  = new QPushButton("Excluir");
+    m_btn_add  = new QPushButton("Add Price");
+    m_btn_edit = new QPushButton("Edit");
+    m_btn_del  = new QPushButton("Delete");
     btn_layout->addWidget(m_btn_add);
     btn_layout->addWidget(m_btn_edit);
     btn_layout->addWidget(m_btn_del);
@@ -81,7 +81,7 @@ MarketPricesWidget::MarketPricesWidget(QWidget* parent) : QWidget(parent) {
 
     m_table = new QTableWidget;
     m_table->setColumnCount(5);
-    m_table->setHorizontalHeaderLabels({"ID", "Item", "Preço", "Atualizado em", "Notas"});
+    m_table->setHorizontalHeaderLabels({"ID", "Item", "Price", "Updated at", "Notes"});
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -120,7 +120,7 @@ void MarketPricesWidget::addPrice() {
     MarketPriceDialog dlg(this);
     if (dlg.exec() != QDialog::Accepted) return;
     if (!Database::instance().setMarketPrice(dlg.selectedItemId(), dlg.price(), dlg.notes())) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     refresh();
@@ -133,7 +133,7 @@ void MarketPricesWidget::editPrice() {
     MarketPriceDialog dlg(this, item_id);
     if (dlg.exec() != QDialog::Accepted) return;
     if (!Database::instance().setMarketPrice(dlg.selectedItemId(), dlg.price(), dlg.notes())) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     refresh();
@@ -144,10 +144,10 @@ void MarketPricesWidget::deletePrice() {
     if (row < 0) return;
     int id = m_table->item(row, 0)->text().toInt();
     QString name = m_table->item(row, 1)->text();
-    if (QMessageBox::question(this, "Confirmar", QString("Excluir preço de '%1'?").arg(name))
+    if (QMessageBox::question(this, "Confirm", QString("Delete price for '%1'?").arg(name))
         != QMessageBox::Yes) return;
     if (!Database::instance().deleteMarketPrice(id)) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     refresh();

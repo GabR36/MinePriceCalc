@@ -13,20 +13,20 @@
 TechniqueDialog::TechniqueDialog(QWidget* parent, int edit_id)
     : QDialog(parent), m_edit_id(edit_id)
 {
-    setWindowTitle(edit_id < 0 ? "Nova Técnica" : "Editar Técnica");
+    setWindowTitle(edit_id < 0 ? "New Technique" : "Edit Technique");
     setMinimumWidth(380);
     auto* form = new QFormLayout;
 
     m_name = new QLineEdit;
-    form->addRow("Nome:", m_name);
+    form->addRow("Name:", m_name);
 
     m_description = new QTextEdit;
     m_description->setMaximumHeight(80);
-    form->addRow("Descrição:", m_description);
+    form->addRow("Description:", m_description);
 
     auto* btns = new QHBoxLayout;
     auto* ok  = new QPushButton("OK");
-    auto* can = new QPushButton("Cancelar");
+    auto* can = new QPushButton("Cancel");
     btns->addStretch();
     btns->addWidget(ok);
     btns->addWidget(can);
@@ -58,10 +58,10 @@ Technique TechniqueDialog::technique() const {
 TechniquesWidget::TechniquesWidget(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
 
-    // Configuração global de melt
-    auto* melt_group = new QGroupBox("Configuração Global");
+    // Global melt configuration
+    auto* melt_group = new QGroupBox("Global Settings");
     auto* melt_layout = new QHBoxLayout(melt_group);
-    melt_layout->addWidget(new QLabel("Melt (valor/hora de trabalho):"));
+    melt_layout->addWidget(new QLabel("Melt (value/hour of work):"));
     m_melt = new QDoubleSpinBox;
     m_melt->setMinimum(0.0);
     m_melt->setMaximum(9999999.0);
@@ -69,18 +69,18 @@ TechniquesWidget::TechniquesWidget(QWidget* parent) : QWidget(parent) {
     m_melt->setSingleStep(1.0);
     m_melt->setValue(Database::instance().getMelt());
     melt_layout->addWidget(m_melt);
-    auto* btn_save_melt = new QPushButton("Salvar");
+    auto* btn_save_melt = new QPushButton("Save");
     melt_layout->addWidget(btn_save_melt);
     melt_layout->addStretch();
-    auto* hint = new QLabel("<i>Valor gerado por hora de trabalho. Usado por todas as técnicas.</i>");
+    auto* hint = new QLabel("<i>Value generated per hour of work. Used by all techniques.</i>");
     melt_layout->addWidget(hint);
     layout->addWidget(melt_group);
 
-    // Botões de técnica
+    // Technique buttons
     auto* btn_layout = new QHBoxLayout;
-    m_btn_add  = new QPushButton("Nova Técnica");
-    m_btn_edit = new QPushButton("Editar");
-    m_btn_del  = new QPushButton("Excluir");
+    m_btn_add  = new QPushButton("New Technique");
+    m_btn_edit = new QPushButton("Edit");
+    m_btn_del  = new QPushButton("Delete");
     btn_layout->addWidget(m_btn_add);
     btn_layout->addWidget(m_btn_edit);
     btn_layout->addWidget(m_btn_del);
@@ -89,7 +89,7 @@ TechniquesWidget::TechniquesWidget(QWidget* parent) : QWidget(parent) {
 
     m_table = new QTableWidget;
     m_table->setColumnCount(3);
-    m_table->setHorizontalHeaderLabels({"ID", "Nome", "Descrição"});
+    m_table->setHorizontalHeaderLabels({"ID", "Name", "Description"});
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -119,20 +119,20 @@ void TechniquesWidget::refresh() {
 
 void TechniquesWidget::saveMelt() {
     if (!Database::instance().setMelt(m_melt->value())) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
-    QMessageBox::information(this, "Salvo",
-        QString("Melt salvo: %1 por hora.").arg(m_melt->value()));
+    QMessageBox::information(this, "Saved",
+        QString("Melt saved: %1 per hour.").arg(m_melt->value()));
 }
 
 void TechniquesWidget::addTechnique() {
     TechniqueDialog dlg(this);
     if (dlg.exec() != QDialog::Accepted) return;
     Technique t = dlg.technique();
-    if (t.name.isEmpty()) { QMessageBox::warning(this, "Erro", "Nome obrigatório."); return; }
+    if (t.name.isEmpty()) { QMessageBox::warning(this, "Error", "Name is required."); return; }
     if (Database::instance().addTechnique(t) < 0) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     refresh();
@@ -145,7 +145,7 @@ void TechniquesWidget::editTechnique() {
     TechniqueDialog dlg(this, id);
     if (dlg.exec() != QDialog::Accepted) return;
     if (!Database::instance().updateTechnique(dlg.technique())) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     refresh();
@@ -156,11 +156,11 @@ void TechniquesWidget::deleteTechnique() {
     if (row < 0) return;
     int id = m_table->item(row, 0)->text().toInt();
     QString name = m_table->item(row, 1)->text();
-    if (QMessageBox::question(this, "Confirmar",
-        QString("Excluir '%1' e todas as suas sessões?").arg(name))
+    if (QMessageBox::question(this, "Confirm",
+        QString("Delete '%1' and all its sessions?").arg(name))
         != QMessageBox::Yes) return;
     if (!Database::instance().deleteTechnique(id)) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     refresh();

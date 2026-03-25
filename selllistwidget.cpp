@@ -9,16 +9,16 @@ SellListWidget::SellListWidget(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
 
     auto* top = new QHBoxLayout;
-    top->addWidget(new QLabel("<b>Itens que posso vender</b>"));
+    top->addWidget(new QLabel("<b>Items I can sell</b>"));
     top->addStretch();
     m_lbl_count = new QLabel;
     top->addWidget(m_lbl_count);
-    auto* btn_refresh = new QPushButton("Atualizar");
+    auto* btn_refresh = new QPushButton("Refresh");
     top->addWidget(btn_refresh);
     layout->addLayout(top);
 
     m_table = new QTableWidget(0, 5);
-    m_table->setHorizontalHeaderLabels({"Item", "Técnica", "Preço de Produção", "Preço de Mercado", "Diferença"});
+    m_table->setHorizontalHeaderLabels({"Item", "Technique", "Production Price", "Market Price", "Difference"});
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -64,9 +64,9 @@ void SellListWidget::refresh() {
             diff_item->setData(Qt::DisplayRole, QString("%1%").arg(diff_pct, 0, 'f', 1));
             diff_item->setData(Qt::UserRole, diff_pct);
             if (diff_pct < 0)
-                diff_item->setForeground(QColor(0, 150, 0));   // verde: produção mais barata que mercado (boa margem)
+                diff_item->setForeground(QColor(0, 150, 0));   // green: production cheaper than market (good margin)
             else if (diff_pct > 0)
-                diff_item->setForeground(QColor(200, 0, 0));   // vermelho: produção mais cara que mercado
+                diff_item->setForeground(QColor(200, 0, 0));   // red: production more expensive than market
         } else {
             diff_item->setText("—");
         }
@@ -74,5 +74,5 @@ void SellListWidget::refresh() {
     }
 
     m_table->setSortingEnabled(true);
-    m_lbl_count->setText(QString("%1 item(ns)").arg(items.size()));
+    m_lbl_count->setText(QString("%1 item(s)").arg(items.size()));
 }

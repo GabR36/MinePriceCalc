@@ -22,35 +22,35 @@ static void makeSearchable(QComboBox* combo) {
 EquipmentDialog::EquipmentDialog(QWidget* parent, int edit_id)
     : QDialog(parent), m_edit_id(edit_id)
 {
-    setWindowTitle(edit_id < 0 ? "Novo Equipamento" : "Editar Equipamento");
+    setWindowTitle(edit_id < 0 ? "New Equipment" : "Edit Equipment");
     auto* form = new QFormLayout;
 
     m_name = new QLineEdit;
-    form->addRow("Nome:", m_name);
+    form->addRow("Name:", m_name);
 
     m_item = new QComboBox;
-    m_item->addItem("(nenhum item vinculado)", -1);
+    m_item->addItem("(no linked item)", -1);
     for (const auto& it : Database::instance().getItems())
         m_item->addItem(it.name, it.id);
     makeSearchable(m_item);
-    form->addRow("Item associado:", m_item);
+    form->addRow("Associated item:", m_item);
 
     m_total_uses = new QSpinBox;
     m_total_uses->setMinimum(1);
     m_total_uses->setMaximum(999999);
     m_total_uses->setValue(25);
-    form->addRow("Usos totais antes de quebrar:", m_total_uses);
+    form->addRow("Total uses before breaking:", m_total_uses);
 
-    auto* hint = new QLabel("<i>Bigorna normal: 25 usos por estágio (3 estágios = 75 total)</i>");
+    auto* hint = new QLabel("<i>Regular anvil: 25 uses per stage (3 stages = 75 total)</i>");
     form->addRow("", hint);
 
     m_notes = new QTextEdit;
     m_notes->setMaximumHeight(60);
-    form->addRow("Notas:", m_notes);
+    form->addRow("Notes:", m_notes);
 
     auto* btns = new QHBoxLayout;
     auto* ok  = new QPushButton("OK");
-    auto* can = new QPushButton("Cancelar");
+    auto* can = new QPushButton("Cancel");
     btns->addStretch();
     btns->addWidget(ok);
     btns->addWidget(can);
@@ -92,24 +92,24 @@ EquipmentWidget::EquipmentWidget(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
 
     auto* btn_layout = new QHBoxLayout;
-    m_btn_add  = new QPushButton("Novo Equipamento");
-    m_btn_edit = new QPushButton("Editar");
-    m_btn_del  = new QPushButton("Excluir");
+    m_btn_add  = new QPushButton("New Equipment");
+    m_btn_edit = new QPushButton("Edit");
+    m_btn_del  = new QPushButton("Delete");
     btn_layout->addWidget(m_btn_add);
     btn_layout->addWidget(m_btn_edit);
     btn_layout->addWidget(m_btn_del);
     btn_layout->addStretch();
 
     auto* info = new QLabel(
-        "Equipamentos com depreciação: cadastre aqui itens como bigornas, ferramentas, etc. "
-        "A depreciação é calculada como: (preço do item / usos totais) × usos por sessão.");
+        "Depreciation equipment: register items like anvils, tools, etc. "
+        "Depreciation is calculated as: (item price / total uses) × uses per session.");
     info->setWordWrap(true);
     layout->addWidget(info);
     layout->addLayout(btn_layout);
 
     m_table = new QTableWidget;
     m_table->setColumnCount(5);
-    m_table->setHorizontalHeaderLabels({"ID", "Nome", "Item Vinculado", "Usos Totais", "Notas"});
+    m_table->setHorizontalHeaderLabels({"ID", "Name", "Linked Item", "Total Uses", "Notes"});
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -135,7 +135,7 @@ void EquipmentWidget::refresh() {
         m_table->insertRow(row);
         m_table->setItem(row, 0, new QTableWidgetItem(QString::number(eq.id)));
         m_table->setItem(row, 1, new QTableWidgetItem(eq.name));
-        m_table->setItem(row, 2, new QTableWidgetItem(eq.item_id >= 0 ? item_names.value(eq.item_id, "?") : "(sem item)"));
+        m_table->setItem(row, 2, new QTableWidgetItem(eq.item_id >= 0 ? item_names.value(eq.item_id, "?") : "(no item)"));
         m_table->setItem(row, 3, new QTableWidgetItem(QString::number(eq.total_uses)));
         m_table->setItem(row, 4, new QTableWidgetItem(eq.notes));
     }
@@ -145,9 +145,9 @@ void EquipmentWidget::addEquipment() {
     EquipmentDialog dlg(this);
     if (dlg.exec() != QDialog::Accepted) return;
     auto eq = dlg.equipmentType();
-    if (eq.name.isEmpty()) { QMessageBox::warning(this, "Erro", "Nome obrigatório."); return; }
+    if (eq.name.isEmpty()) { QMessageBox::warning(this, "Error", "Name is required."); return; }
     if (Database::instance().addEquipmentType(eq) < 0) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     refresh();
@@ -160,7 +160,7 @@ void EquipmentWidget::editEquipment() {
     EquipmentDialog dlg(this, id);
     if (dlg.exec() != QDialog::Accepted) return;
     if (!Database::instance().updateEquipmentType(dlg.equipmentType())) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     refresh();
@@ -170,9 +170,9 @@ void EquipmentWidget::deleteEquipment() {
     int row = m_table->currentRow();
     if (row < 0) return;
     int id = m_table->item(row, 0)->text().toInt();
-    if (QMessageBox::question(this, "Confirmar", "Excluir equipamento?") != QMessageBox::Yes) return;
+    if (QMessageBox::question(this, "Confirm", "Delete equipment?") != QMessageBox::Yes) return;
     if (!Database::instance().deleteEquipmentType(id)) {
-        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        QMessageBox::critical(this, "Error", Database::instance().lastError());
         return;
     }
     refresh();
