@@ -7,6 +7,16 @@
 #include <QHeaderView>
 #include <QMessageBox>
 #include <QScrollArea>
+#include <QCompleter>
+
+static void makeSearchable(QComboBox* combo) {
+    combo->setEditable(true);
+    combo->setInsertPolicy(QComboBox::NoInsert);
+    auto* c = new QCompleter(combo->model(), combo);
+    c->setFilterMode(Qt::MatchContains);
+    c->setCaseSensitivity(Qt::CaseInsensitive);
+    combo->setCompleter(c);
+}
 
 // ---- SessionDialog ----
 
@@ -24,6 +34,7 @@ SessionDialog::SessionDialog(QWidget* parent, int edit_id, int default_technique
     m_technique = new QComboBox;
     for (const auto& t : Database::instance().getTechniques())
         m_technique->addItem(t.name, t.id);
+    makeSearchable(m_technique);
     if (default_technique_id >= 0) {
         int idx = m_technique->findData(default_technique_id);
         if (idx >= 0) m_technique->setCurrentIndex(idx);
@@ -135,6 +146,7 @@ void SessionDialog::addItemRow(int item_id, double qty, bool is_expense) {
     auto* combo = new QComboBox;
     for (const auto& it : Database::instance().getItems())
         combo->addItem(it.name, it.id);
+    makeSearchable(combo);
     if (item_id >= 0) {
         int idx = combo->findData(item_id);
         if (idx >= 0) combo->setCurrentIndex(idx);
@@ -181,6 +193,7 @@ void SessionDialog::addEquipmentRow(int eq_id, int uses) {
     auto* combo = new QComboBox;
     for (const auto& eq : equip_types)
         combo->addItem(eq.name, eq.id);
+    makeSearchable(combo);
     if (eq_id >= 0) {
         int idx = combo->findData(eq_id);
         if (idx >= 0) combo->setCurrentIndex(idx);
@@ -259,6 +272,7 @@ SessionsWidget::SessionsWidget(QWidget* parent) : QWidget(parent) {
     m_filter_technique->addItem("(todas)", -1);
     for (const auto& t : Database::instance().getTechniques())
         m_filter_technique->addItem(t.name, t.id);
+    makeSearchable(m_filter_technique);
     filter_layout->addWidget(m_filter_technique);
     filter_layout->addStretch();
 

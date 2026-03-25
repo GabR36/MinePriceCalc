@@ -5,7 +5,8 @@
       "Bash(cmake --build build)",
       "Bash(mkdir -p build)",
       "Bash(cmake .. -DCMAKE_BUILD_TYPE=Debug -G Ninja)",
-      "Bash(ninja)"
+      "Bash(ninja)",
+      "Bash(cmake --build build --parallel)"
     ]
   }
 }

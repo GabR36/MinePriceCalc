@@ -6,6 +6,16 @@
 #include <QHeaderView>
 #include <QMessageBox>
 #include <QLabel>
+#include <QCompleter>
+
+static void makeSearchable(QComboBox* combo) {
+    combo->setEditable(true);
+    combo->setInsertPolicy(QComboBox::NoInsert);
+    auto* c = new QCompleter(combo->model(), combo);
+    c->setFilterMode(Qt::MatchContains);
+    c->setCaseSensitivity(Qt::CaseInsensitive);
+    combo->setCompleter(c);
+}
 
 // ---- EquipmentDialog ----
 
@@ -22,6 +32,7 @@ EquipmentDialog::EquipmentDialog(QWidget* parent, int edit_id)
     m_item->addItem("(nenhum item vinculado)", -1);
     for (const auto& it : Database::instance().getItems())
         m_item->addItem(it.name, it.id);
+    makeSearchable(m_item);
     form->addRow("Item associado:", m_item);
 
     m_total_uses = new QSpinBox;

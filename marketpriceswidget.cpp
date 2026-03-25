@@ -5,6 +5,16 @@
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QMessageBox>
+#include <QCompleter>
+
+static void makeSearchable(QComboBox* combo) {
+    combo->setEditable(true);
+    combo->setInsertPolicy(QComboBox::NoInsert);
+    auto* c = new QCompleter(combo->model(), combo);
+    c->setFilterMode(Qt::MatchContains);
+    c->setCaseSensitivity(Qt::CaseInsensitive);
+    combo->setCompleter(c);
+}
 
 // ---- MarketPriceDialog ----
 
@@ -17,6 +27,7 @@ MarketPriceDialog::MarketPriceDialog(QWidget* parent, int item_id)
     m_item = new QComboBox;
     for (const auto& it : Database::instance().getItems())
         m_item->addItem(it.name, it.id);
+    makeSearchable(m_item);
     if (item_id >= 0) {
         int idx = m_item->findData(item_id);
         if (idx >= 0) m_item->setCurrentIndex(idx);

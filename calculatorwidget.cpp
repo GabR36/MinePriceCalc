@@ -9,6 +9,16 @@
 #include <QMessageBox>
 #include <QSplitter>
 #include <QFrame>
+#include <QCompleter>
+
+static void makeSearchable(QComboBox* combo) {
+    combo->setEditable(true);
+    combo->setInsertPolicy(QComboBox::NoInsert);
+    auto* c = new QCompleter(combo->model(), combo);
+    c->setFilterMode(Qt::MatchContains);
+    c->setCaseSensitivity(Qt::CaseInsensitive);
+    combo->setCompleter(c);
+}
 
 static QString secondsToHMSCalc(double secs) {
     int h = (int)secs / 3600;
@@ -24,6 +34,7 @@ CalculatorWidget::CalculatorWidget(QWidget* parent) : QWidget(parent) {
     auto* top = new QHBoxLayout;
     top->addWidget(new QLabel("Técnica:"));
     m_technique = new QComboBox;
+    makeSearchable(m_technique);
     top->addWidget(m_technique, 1);
     m_btn_calc = new QPushButton("Calcular");
     m_btn_calc->setStyleSheet("font-weight: bold;");

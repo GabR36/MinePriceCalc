@@ -8,6 +8,16 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QDoubleSpinBox>
+#include <QCompleter>
+
+static void makeSearchable(QComboBox* combo) {
+    combo->setEditable(true);
+    combo->setInsertPolicy(QComboBox::NoInsert);
+    auto* c = new QCompleter(combo->model(), combo);
+    c->setFilterMode(Qt::MatchContains);
+    c->setCaseSensitivity(Qt::CaseInsensitive);
+    combo->setCompleter(c);
+}
 
 // ---- ItemDialog ----
 
@@ -36,6 +46,7 @@ ItemDialog::ItemDialog(QWidget* parent, int edit_id)
         if (it.id != edit_id)
             m_base_item->addItem(it.name, it.id);
     }
+    makeSearchable(m_base_item);
     m_base_item->setEnabled(false);
     form->addRow("Item base:", m_base_item);
 
@@ -131,6 +142,7 @@ void ItemDialog::addRecipeRow(int component_id, double qty) {
         if (it.id != m_edit_id)
             combo->addItem(it.name, it.id);
     }
+    makeSearchable(combo);
     if (component_id >= 0) {
         int idx = combo->findData(component_id);
         if (idx >= 0) combo->setCurrentIndex(idx);
