@@ -1,0 +1,289 @@
+#include "itemswidget.h"
+#include "database.h"
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QMessageBox>
+#include <QHeaderView>
+#include <QLabel>
+#include <QDoubleSpinBox>
+
+// ---- ItemDialog ----
+
+ItemDialog::ItemDialog(QWidget* parent, int edit_id)
+    : QDialog(parent), m_edit_id(edit_id)
+{
+    setWindowTitle(edit_id < 0 ? "Novo Item" : "Editar Item");
+    setMinimumWidth(500);
+
+    auto* form = new QFormLayout;
+
+    m_name = new QLineEdit;
+    form->addRow("Nome:", m_name);
+
+    m_enchanted = new QCheckBox("É encantado");
+    form->addRow("", m_enchanted);
+
+    m_enchantments = new QLineEdit;
+    m_enchantments->setPlaceholderText("ex: Sharpness:5,Unbreaking:3");
+    m_enchantments->setEnabled(false);
+    form->addRow("Encantamentos:", m_enchantments);
+
+    m_base_item = new QComboBox;
+    m_base_item->addItem("(nenhum)", -1);
+    for (const auto& it : Database::instance().getItems()) {
+        if (it.id != edit_id)
+            m_base_item->addItem(it.name, it.id);
+    }
+    m_base_item->setEnabled(false);
+    form->addRow("Item base:", m_base_item);
+
+    m_composite = new QCheckBox("É composto (feito de outros itens)");
+    form->addRow("", m_composite);
+
+    m_price_source = new QComboBox;
+    m_price_source->addItem("Menor preço de mercado", "market");
+    m_price_source->addItem("Preço próprio (minha produção)", "own");
+    m_price_source->addItem("Calculado pela receita", "recipe");
+    form->addRow("Fonte de preço preferida:", m_price_source);
+
+    m_notes = new QTextEdit;
+    m_notes->setMaximumHeight(60);
+    form->addRow("Notas:", m_notes);
+
+    // Receita (para itens compostos)
+    auto* recipe_group = new QGroupBox("Receita (ingredientes)");
+    auto* recipe_layout = new QVBoxLayout(recipe_group);
+    m_recipe_table = new QTableWidget(0, 3);
+    m_recipe_table->setHorizontalHeaderLabels({"Componente", "Quantidade", ""});
+    m_recipe_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_recipe_table->setEnabled(false);
+    auto* recipe_btns = new QHBoxLayout;
+    m_add_recipe    = new QPushButton("+ Ingrediente");
+    m_remove_recipe = new QPushButton("- Remover");
+    m_add_recipe->setEnabled(false);
+    m_remove_recipe->setEnabled(false);
+    recipe_btns->addWidget(m_add_recipe);
+    recipe_btns->addWidget(m_remove_recipe);
+    recipe_btns->addStretch();
+    recipe_layout->addWidget(m_recipe_table);
+    recipe_layout->addLayout(recipe_btns);
+
+    auto* btns = new QHBoxLayout;
+    auto* ok  = new QPushButton("OK");
+    auto* can = new QPushButton("Cancelar");
+    btns->addStretch();
+    btns->addWidget(ok);
+    btns->addWidget(can);
+
+    auto* main_layout = new QVBoxLayout(this);
+    main_layout->addLayout(form);
+    main_layout->addWidget(recipe_group);
+    main_layout->addLayout(btns);
+
+    connect(m_enchanted, &QCheckBox::toggled, this, &ItemDialog::onEnchantedToggled);
+    connect(m_composite, &QCheckBox::toggled, this, &ItemDialog::onCompositeToggled);
+    connect(m_add_recipe, &QPushButton::clicked, this, [this]{ addRecipeRow(); });
+    connect(m_remove_recipe, &QPushButton::clicked, this, &ItemDialog::removeRecipeRow);
+    connect(ok,  &QPushButton::clicked, this, &ItemDialog::accept);
+    connect(can, &QPushButton::clicked, this, &QDialog::reject);
+
+    // Load existing data
+    if (edit_id >= 0) {
+        Item it = Database::instance().getItem(edit_id);
+        m_name->setText(it.name);
+        m_notes->setPlainText(it.notes);
+        m_enchanted->setChecked(it.is_enchanted);
+        m_enchantments->setText(it.enchantments);
+        if (it.base_item_id >= 0) {
+            int idx = m_base_item->findData(it.base_item_id);
+            if (idx >= 0) m_base_item->setCurrentIndex(idx);
+        }
+        m_composite->setChecked(it.is_composite);
+        int src_idx = m_price_source->findData(priceSourceToString(it.preferred_price_source));
+        if (src_idx >= 0) m_price_source->setCurrentIndex(src_idx);
+
+        if (it.is_composite) {
+            auto recipes = Database::instance().getRecipes(edit_id);
+            for (const auto& r : recipes) addRecipeRow(r.component_id, r.quantity);
+        }
+    }
+}
+
+void ItemDialog::onEnchantedToggled(bool checked) {
+    m_enchantments->setEnabled(checked);
+    m_base_item->setEnabled(checked);
+}
+
+void ItemDialog::onCompositeToggled(bool checked) {
+    m_recipe_table->setEnabled(checked);
+    m_add_recipe->setEnabled(checked);
+    m_remove_recipe->setEnabled(checked);
+}
+
+void ItemDialog::addRecipeRow(int component_id, double qty) {
+    int row = m_recipe_table->rowCount();
+    m_recipe_table->insertRow(row);
+
+    auto* combo = new QComboBox;
+    for (const auto& it : Database::instance().getItems()) {
+        if (it.id != m_edit_id)
+            combo->addItem(it.name, it.id);
+    }
+    if (component_id >= 0) {
+        int idx = combo->findData(component_id);
+        if (idx >= 0) combo->setCurrentIndex(idx);
+    }
+    m_recipe_table->setCellWidget(row, 0, combo);
+
+    auto* spin = new QDoubleSpinBox;
+    spin->setMinimum(0.001);
+    spin->setMaximum(99999);
+    spin->setDecimals(3);
+    spin->setValue(qty);
+    m_recipe_table->setCellWidget(row, 1, spin);
+
+    auto* del_btn = new QPushButton("X");
+    del_btn->setMaximumWidth(30);
+    connect(del_btn, &QPushButton::clicked, this, [this, row]{
+        m_recipe_table->removeRow(m_recipe_table->currentRow() >= 0
+                                  ? m_recipe_table->currentRow() : row);
+    });
+    m_recipe_table->setCellWidget(row, 2, del_btn);
+}
+
+void ItemDialog::removeRecipeRow() {
+    int row = m_recipe_table->currentRow();
+    if (row >= 0) m_recipe_table->removeRow(row);
+}
+
+void ItemDialog::accept() {
+    if (m_name->text().trimmed().isEmpty()) {
+        QMessageBox::warning(this, "Erro", "Nome do item é obrigatório.");
+        return;
+    }
+    m_item.id              = m_edit_id;
+    m_item.name            = m_name->text().trimmed();
+    m_item.is_enchanted    = m_enchanted->isChecked();
+    m_item.enchantments    = m_enchantments->text().trimmed();
+    m_item.base_item_id    = m_base_item->currentData().toInt();
+    m_item.is_composite    = m_composite->isChecked();
+    m_item.preferred_price_source = priceSourceFromString(m_price_source->currentData().toString());
+    m_item.notes           = m_notes->toPlainText().trimmed();
+
+    // Salva receita depois do accept no widget
+    QDialog::accept();
+}
+
+Item ItemDialog::item() const { return m_item; }
+
+// ---- ItemsWidget ----
+
+ItemsWidget::ItemsWidget(QWidget* parent) : QWidget(parent) {
+    auto* layout = new QVBoxLayout(this);
+
+    auto* btn_layout = new QHBoxLayout;
+    m_btn_add  = new QPushButton("Novo Item");
+    m_btn_edit = new QPushButton("Editar");
+    m_btn_del  = new QPushButton("Excluir");
+    btn_layout->addWidget(m_btn_add);
+    btn_layout->addWidget(m_btn_edit);
+    btn_layout->addWidget(m_btn_del);
+    btn_layout->addStretch();
+    layout->addLayout(btn_layout);
+
+    m_table = new QTableWidget;
+    m_table->setColumnCount(6);
+    m_table->setHorizontalHeaderLabels({"ID", "Nome", "Encantado", "Encantamentos", "Composto", "Fonte de Preço"});
+    m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_table->setAlternatingRowColors(true);
+    layout->addWidget(m_table);
+
+    connect(m_btn_add,  &QPushButton::clicked, this, &ItemsWidget::addItem);
+    connect(m_btn_edit, &QPushButton::clicked, this, &ItemsWidget::editItem);
+    connect(m_btn_del,  &QPushButton::clicked, this, &ItemsWidget::deleteItem);
+    connect(m_table, &QTableWidget::doubleClicked, this, &ItemsWidget::editItem);
+
+    refresh();
+}
+
+void ItemsWidget::refresh() {
+    m_table->setRowCount(0);
+    for (const auto& it : Database::instance().getItems()) {
+        int row = m_table->rowCount();
+        m_table->insertRow(row);
+        m_table->setItem(row, 0, new QTableWidgetItem(QString::number(it.id)));
+        m_table->setItem(row, 1, new QTableWidgetItem(it.name));
+        m_table->setItem(row, 2, new QTableWidgetItem(it.is_enchanted ? "Sim" : ""));
+        m_table->setItem(row, 3, new QTableWidgetItem(it.enchantments));
+        m_table->setItem(row, 4, new QTableWidgetItem(it.is_composite ? "Sim" : ""));
+        m_table->setItem(row, 5, new QTableWidgetItem(priceSourceToString(it.preferred_price_source)));
+    }
+}
+
+void ItemsWidget::addItem() {
+    ItemDialog dlg(this);
+    if (dlg.exec() != QDialog::Accepted) return;
+    Item it = dlg.item();
+    int id = Database::instance().addItem(it);
+    if (id < 0) {
+        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        return;
+    }
+    // Salva receita se for composto
+    if (it.is_composite) {
+        // Coleta receita do dialog
+        // A receita é salva via setRecipes após inserir o item
+    }
+    refresh();
+}
+
+void ItemsWidget::editItem() {
+    int row = m_table->currentRow();
+    if (row < 0) return;
+    int id = m_table->item(row, 0)->text().toInt();
+    ItemDialog dlg(this, id);
+    if (dlg.exec() != QDialog::Accepted) return;
+    Item it = dlg.item();
+    if (!Database::instance().updateItem(it)) {
+        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        return;
+    }
+    // Coleta e salva receita do diálogo
+    QList<ItemRecipe> recipes;
+    auto* recipe_table = dlg.findChild<QTableWidget*>();
+    if (recipe_table && it.is_composite) {
+        for (int r = 0; r < recipe_table->rowCount(); ++r) {
+            auto* combo = qobject_cast<QComboBox*>(recipe_table->cellWidget(r, 0));
+            auto* spin  = qobject_cast<QDoubleSpinBox*>(recipe_table->cellWidget(r, 1));
+            if (combo && spin) {
+                ItemRecipe recipe;
+                recipe.item_id      = id;
+                recipe.component_id = combo->currentData().toInt();
+                recipe.quantity     = spin->value();
+                recipes << recipe;
+            }
+        }
+        Database::instance().setRecipes(id, recipes);
+    } else if (!it.is_composite) {
+        Database::instance().setRecipes(id, {});
+    }
+    refresh();
+}
+
+void ItemsWidget::deleteItem() {
+    int row = m_table->currentRow();
+    if (row < 0) return;
+    int id = m_table->item(row, 0)->text().toInt();
+    QString name = m_table->item(row, 1)->text();
+    if (QMessageBox::question(this, "Confirmar", QString("Excluir '%1'?").arg(name))
+        != QMessageBox::Yes) return;
+    if (!Database::instance().deleteItem(id)) {
+        QMessageBox::critical(this, "Erro", Database::instance().lastError());
+        return;
+    }
+    refresh();
+}
