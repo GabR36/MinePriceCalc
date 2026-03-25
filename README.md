@@ -18,7 +18,7 @@ Registro manual do preço de mercado de cada item, com data de atualização e o
 Cadastro de equipamentos com total de usos (durabilidade). Usado para calcular a depreciação por sessão.
 
 ### Técnicas
-Cada técnica representa um método de farm ou craft (ex: mineração, pesca, blaze farm). Cada técnica tem um valor de **melt** — o valor gerado por hora de trabalho — usado como base do cálculo.
+Cada técnica representa um método de farm ou craft (ex: mineração, pesca, blaze farm). O valor de **melt** — valor gerado por hora de trabalho — é configurado globalmente na aba de Técnicas e usado por todas elas.
 
 ### Sessões
 Registro de sessões de jogo por técnica, com:
@@ -29,7 +29,7 @@ Registro de sessões de jogo por técnica, com:
 ### Calculadora
 Calcula os preços de produção de uma técnica a partir da média das sessões registradas:
 
-1. **Valor total** = tempo médio × melt da técnica
+1. **Valor total** = tempo médio × melt global
 2. **Custo das despesas** = soma dos itens consumidos × preço efetivo
 3. **Depreciação** = desgaste médio dos equipamentos × (preço / total de usos)
 4. **Valor restante** = valor total − despesas − depreciação
