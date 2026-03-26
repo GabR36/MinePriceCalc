@@ -2,6 +2,8 @@
 
 A production cost calculator for Minecraft items. It records farming/crafting sessions, calculates the production cost of each item using proportional allocation, and compares it with market prices to identify what is worth selling.
 
+![screenshot](images/screenshot.png)
+
 ## Features
 
 ### Items
