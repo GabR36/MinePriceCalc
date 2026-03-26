@@ -1,53 +1,62 @@
 # MinePriceCalc
 
-Calculadora de preços de produção para itens de Minecraft. Registra sessões de farm/craft, calcula o custo de produção de cada item via rateio proporcional e compara com os preços de mercado para identificar o que vale a pena vender.
+A production cost calculator for Minecraft items. It records farming/crafting sessions, calculates the production cost of each item using proportional allocation, and compares it with market prices to identify what is worth selling.
 
-## Funcionalidades
+## Features
 
-### Itens
-Cadastro de itens com suporte a:
-- Itens normais e encantados (com vínculo ao item base)
-- Itens compostos (fabricados a partir de outros itens)
-- Receita de fabricação (ingredientes e quantidades)
-- Fonte de preço preferida: mercado, preço próprio ou receita
+### Items
 
-### Preços de Mercado
-Registro manual do preço de mercado de cada item, com data de atualização e observações.
+Item registration with support for:
 
-### Equipamentos
-Cadastro de equipamentos com total de usos (durabilidade). Usado para calcular a depreciação por sessão.
+* Regular and enchanted items (linked to a base item)
+* Composite items (crafted from other items)
+* Crafting recipes (ingredients and quantities)
+* Preferred price source: market, custom price, or recipe
 
-### Técnicas
-Cada técnica representa um método de farm ou craft (ex: mineração, pesca, blaze farm). O valor de **melt** — valor gerado por hora de trabalho — é configurado globalmente na aba de Técnicas e usado por todas elas.
+### Market Prices
 
-### Sessões
-Registro de sessões de jogo por técnica, com:
-- Duração
-- Itens ganhos (ganhos) e consumidos (despesas)
-- Equipamentos utilizados (usos por sessão)
+Manual registration of each item's market price, including update date and notes.
 
-### Calculadora
-Calcula os preços de produção de uma técnica a partir da média das sessões registradas:
+### Equipment
 
-1. **Valor total** = tempo médio × melt global
-2. **Custo das despesas** = soma dos itens consumidos × preço efetivo
-3. **Depreciação** = desgaste médio dos equipamentos × (preço / total de usos)
-4. **Valor restante** = valor total − despesas − depreciação
-5. O valor restante é distribuído entre os itens ganhos via **rateio proporcional**, com saturação no preço de mercado (nenhum item recebe preço sugerido maior que o mercado)
+Equipment registration with total uses (durability). Used to calculate depreciation per session.
 
-Preços próprios calculados podem ser salvos e usados como custo de insumo em outras técnicas. Uma técnica nunca usa os próprios preços calculados como insumo de si mesma (sem circularidade).
+### Techniques
 
-### Lista de Venda
-Exibe os itens com preço próprio salvo que **podem ser vendidos com lucro** (preço de produção ≤ preço de mercado). Atualiza automaticamente ao salvar preços na Calculadora.
+Each technique represents a farming or crafting method (e.g., mining, fishing, blaze farm). The **melt** value — value generated per hour of work — is configured globally in the Techniques tab and used by all techniques.
 
-## Dependências
+### Sessions
 
-- Qt 6 (Core, Gui, Widgets, Sql)
-- CMake 3.16+
-- Compilador C++17
-- SQLite (incluído no Qt)
+Recording of gameplay sessions per technique, including:
 
-## Compilação
+* Duration
+* Items gained (income) and consumed (expenses)
+* Equipment used (uses per session)
+
+### Calculator
+
+Calculates production prices for a technique based on the average of recorded sessions:
+
+1. **Total value** = average time × global melt
+2. **Expense cost** = sum of consumed items × effective price
+3. **Depreciation** = average equipment usage × (price / total uses)
+4. **Remaining value** = total value − expenses − depreciation
+5. The remaining value is distributed among gained items via **proportional allocation**, with saturation at market price (no item receives a suggested price higher than the market)
+
+Calculated custom prices can be saved and used as input costs in other techniques. A technique never uses its own calculated prices as input (no circular dependency).
+
+### Sell List
+
+Displays items with saved custom prices that **can be sold for profit** (production price ≤ market price). Automatically updates when prices are saved in the Calculator.
+
+## Dependencies
+
+* Qt 6 (Core, Gui, Widgets, Sql)
+* CMake 3.16+
+* C++17 compiler
+* SQLite (included with Qt)
+
+## Build
 
 ```bash
 mkdir build && cd build
@@ -55,19 +64,19 @@ cmake ..
 make -j$(nproc)
 ```
 
-O banco de dados (`minepricecalc.db`) é criado automaticamente na mesma pasta do executável na primeira execução.
+The database (`minepricecalc.db`) is automatically created in the same directory as the executable on first run.
 
-## Estrutura do projeto
+## Project Structure
 
-| Arquivo | Descrição |
-|---|---|
-| `models.h` | Structs de dados (Item, Session, Technique, etc.) |
-| `database.h/cpp` | Acesso ao banco SQLite, cálculos |
-| `mainwindow.h/cpp` | Janela principal com abas |
-| `itemswidget` | Aba de cadastro de itens |
-| `marketpriceswidget` | Aba de preços de mercado |
-| `equipmentwidget` | Aba de equipamentos |
-| `techniqueswidget` | Aba de técnicas |
-| `sessionswidget` | Aba de sessões |
-| `calculatorwidget` | Aba da calculadora de preços |
-| `selllistwidget` | Aba da lista de venda |
+| File                 | Description                                   |
+| -------------------- | --------------------------------------------- |
+| `models.h`           | Data structs (Item, Session, Technique, etc.) |
+| `database.h/cpp`     | SQLite access and calculations                |
+| `mainwindow.h/cpp`   | Main window with tabs                         |
+| `itemswidget`        | Items management tab                          |
+| `marketpriceswidget` | Market prices tab                             |
+| `equipmentwidget`    | Equipment tab                                 |
+| `techniqueswidget`   | Techniques tab                                |
+| `sessionswidget`     | Sessions tab                                  |
+| `calculatorwidget`   | Price calculator tab                          |
+| `selllistwidget`     | Sell list tab                                 |
