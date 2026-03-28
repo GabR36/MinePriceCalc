@@ -145,4 +145,5 @@ struct PriceCalculationResult {
     double remaining_value      = 0.0;
     QList<ItemPriceResult> expense_items;
     QList<ItemPriceResult> income_items;
+  bool can_produce = false;
 };

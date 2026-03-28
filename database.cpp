@@ -822,18 +822,18 @@ PriceCalculationResult Database::calculatePrice(const AverageSession& avg) {
         }
         free_items = still_free;
     }
-
     // Distribui o restante entre os livres não saturados
     if (!free_items.isEmpty()) {
-        double soma_q = 0;
-        for (const auto& fi : free_items) soma_q += fi.quantity;
-        for (const auto& fi : free_items) {
-            double p_total   = (soma_q > 0) ? (fi.quantity / soma_q) * value_remaining : 0;
-            double p_per_unit= (fi.quantity > 0) ? p_total / fi.quantity : 0;
-            income_results[fi.idx].price_per_unit  = p_per_unit;
-            income_results[fi.idx].total_price     = p_total;
-            income_results[fi.idx].capped_at_market= false;
-        }
+      result.can_produce = true;
+      double soma_q = 0;
+      for (const auto& fi : free_items) soma_q += fi.quantity;
+      for (const auto& fi : free_items) {
+	double p_total   = (soma_q > 0) ? (fi.quantity / soma_q) * value_remaining : 0;
+	double p_per_unit= (fi.quantity > 0) ? p_total / fi.quantity : 0;
+	income_results[fi.idx].price_per_unit  = p_per_unit;
+	income_results[fi.idx].total_price     = p_total;
+	income_results[fi.idx].capped_at_market= false;
+      }
     }
 
     result.income_items = income_results;

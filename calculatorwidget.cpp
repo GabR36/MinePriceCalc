@@ -254,6 +254,8 @@ void CalculatorWidget::saveOwnPrices() {
     // Remove old prices for this technique to avoid stale values
     Database::instance().deleteOwnPricesByTechnique(tech_id);
 
+    if (!m_last_result.can_produce) return;
+
     int count = 0;
     for (const auto& ipr : m_last_result.income_items) {
         if (ipr.price_per_unit > 0) {
