@@ -5,6 +5,15 @@
 #include <QMap>
 #include <QtDebug>
 #include <cmath>
+#include <QFile>
+#include "migrations/migration.h"
+#include "migrations/migration001createtables.h"
+#include "migrations/migration002importitems.h"
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QVector>
 
 Database& Database::instance() {
     static Database inst;
@@ -21,7 +30,22 @@ bool Database::init(const QString& path) {
     QSqlQuery q;
     q.exec("PRAGMA foreign_keys = ON");
     q.exec("PRAGMA journal_mode = WAL");
-    return createTables();
+
+    q.exec("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);");
+
+    QSqlQuery querySchema;
+    querySchema.exec("SELECT COUNT(*) FROM schema_version");
+    querySchema.next();
+
+    if (querySchema.value(0).toInt() == 0)
+    {
+        querySchema.exec("INSERT INTO schema_version VALUES (0)");
+    }
+
+    if (!runMigrations())
+        return false;
+
+    return true;
 }
 
 QString Database::lastError() const { return m_last_error; }
@@ -114,6 +138,20 @@ bool Database::createTables() {
             calculated_at TEXT NOT NULL DEFAULT (datetime('now'))
         )
     )");
+}
+
+bool Database::initialInsert() {
+    QSqlQuery q;
+
+    q.exec("SELECT COUNT(*) FROM schema_version");
+    q.next();
+
+    if (q.value(0).toInt() == 0)
+    {
+        return q.exec("INSERT INTO schema_version VALUES (0)");
+    }
+
+    return false;
 }
 
 // ---- Items ----
@@ -838,4 +876,96 @@ PriceCalculationResult Database::calculatePrice(const AverageSession& avg) {
 
     result.income_items = income_results;
     return result;
+}
+
+bool Database::importMinecraftItems(const QString &jsonFile)
+{
+    QFile file(jsonFile);
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+
+    QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+
+    if (!doc.isObject())
+        return false;
+
+    QJsonArray values = doc.object()["values"].toArray();
+
+    m_db.transaction();
+
+    QSqlQuery query(m_db);
+    query.prepare(R"(
+        INSERT OR IGNORE INTO items(name)
+        VALUES(?)
+    )");
+
+    for (const QJsonValue &value : values)
+    {
+        query.addBindValue(value.toString());
+
+        if (!query.exec()) {
+            m_db.rollback();
+            return false;
+        }
+    }
+
+    m_db.commit();
+    return true;
+}
+
+int Database::schemaVersion()
+{
+    QSqlQuery q;
+
+    q.exec("SELECT version FROM schema_version");
+    q.next();
+
+    return q.value(0).toInt();
+}
+
+bool Database::setSchemaVersion(int version)
+{
+    QSqlQuery q;
+
+    q.prepare("UPDATE schema_version SET version=?");
+    q.addBindValue(version);
+
+    return q.exec();
+}
+
+bool Database::runMigrations()
+{
+    int currentVersion = schemaVersion();
+
+    std::vector<std::unique_ptr<Migration>> migrations;
+
+    migrations.push_back(std::make_unique<Migration001CreateTables>());
+    migrations.push_back(std::make_unique<Migration002ImportItems>());
+
+    for (auto &migration : migrations)
+    {
+        if (migration->version() <= currentVersion)
+            continue;
+
+        m_db.transaction();
+
+        qDebug() << "Executando migration" << migration->version();
+
+        if (!migration->up(m_db))
+        {
+            m_db.rollback();
+            return false;
+        }
+
+        if (!setSchemaVersion(migration->version()))
+        {
+            m_db.rollback();
+            return false;
+        }
+
+        if (!m_db.commit())
+            return false;
+    }
+
+    return true;
 }

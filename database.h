@@ -76,9 +76,14 @@ public:
     double                  getEffectivePrice(int item_id, int exclude_technique_id = -1);
     double                  getRecipePrice(int item_id, int depth = 0, int exclude_technique_id = -1);
 
+    bool importMinecraftItems(const QString &jsonFile);
+    int schemaVersion();
+    bool setSchemaVersion(int version);
+    bool runMigrations();
 private:
     Database() = default;
     QSqlDatabase m_db;
     QString      m_last_error;
     bool createTables();
+    bool initialInsert();
 };

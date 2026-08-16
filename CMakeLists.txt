@@ -35,7 +35,13 @@ set(HEADERS
     selllistwidget.h
 )
 
-add_executable(minepricecalc ${SOURCES} ${HEADERS})
+add_executable(minepricecalc ${SOURCES} ${HEADERS}
+    migrations/migration001createtables.cpp
+    migrations/migration002importitems.cpp
+    migrations/migration001createtables.h
+    migrations/migration002importitems.h
+    resources.qrc
+)
 
 target_link_libraries(minepricecalc
     Qt6::Core
