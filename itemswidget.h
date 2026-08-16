@@ -45,9 +45,11 @@ private slots:
     void addItem();
     void editItem();
     void deleteItem();
+    void filterItems();
 private:
     QTableWidget* m_table;
     QPushButton*  m_btn_add;
     QPushButton*  m_btn_edit;
     QPushButton*  m_btn_del;
+    QLineEdit*    m_search;
 };

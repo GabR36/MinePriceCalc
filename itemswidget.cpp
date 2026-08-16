@@ -204,6 +204,18 @@ ItemsWidget::ItemsWidget(QWidget* parent) : QWidget(parent) {
     btn_layout->addStretch();
     layout->addLayout(btn_layout);
 
+    auto* search_layout = new QHBoxLayout;
+
+    auto* search_label = new QLabel("Filter:");
+    m_search = new QLineEdit;
+    m_search->setPlaceholderText("Search by ID or name...");
+    m_search->setClearButtonEnabled(true);
+
+    search_layout->addWidget(search_label);
+    search_layout->addWidget(m_search);
+
+    layout->addLayout(search_layout);
+
     m_table = new QTableWidget;
     m_table->setColumnCount(6);
     m_table->setHorizontalHeaderLabels({"ID", "Name", "Enchanted", "Enchantments", "Composite", "Price Source"});
@@ -217,6 +229,7 @@ ItemsWidget::ItemsWidget(QWidget* parent) : QWidget(parent) {
     connect(m_btn_edit, &QPushButton::clicked, this, &ItemsWidget::editItem);
     connect(m_btn_del,  &QPushButton::clicked, this, &ItemsWidget::deleteItem);
     connect(m_table, &QTableWidget::doubleClicked, this, &ItemsWidget::editItem);
+    connect(m_search, &QLineEdit::textChanged, this, &ItemsWidget::filterItems);
 
     refresh();
 }
@@ -233,6 +246,8 @@ void ItemsWidget::refresh() {
         m_table->setItem(row, 4, new QTableWidgetItem(it.is_composite ? "Yes" : ""));
         m_table->setItem(row, 5, new QTableWidgetItem(priceSourceToString(it.preferred_price_source)));
     }
+
+    filterItems();
 }
 
 void ItemsWidget::addItem() {
@@ -295,4 +310,20 @@ void ItemsWidget::deleteItem() {
         return;
     }
     refresh();
+}
+
+void ItemsWidget::filterItems()
+{
+    QString filter = m_search->text().trimmed();
+
+    for (int row = 0; row < m_table->rowCount(); ++row) {
+        QString id   = m_table->item(row, 0)->text();
+        QString name = m_table->item(row, 1)->text();
+
+        bool match = filter.isEmpty()
+                     || id.contains(filter, Qt::CaseInsensitive)
+                     || name.contains(filter, Qt::CaseInsensitive);
+
+        m_table->setRowHidden(row, !match);
+    }
 }
