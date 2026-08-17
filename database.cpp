@@ -319,12 +319,11 @@ bool Database::deleteMarketPrice(int id) {
 
 QList<EquipmentType> Database::getEquipmentTypes() {
     QList<EquipmentType> list;
-    QSqlQuery q("SELECT * FROM equipment_types ORDER BY name");
+    QSqlQuery q("SELECT * FROM items WHERE items.is_equipment = 1 ORDER BY name");
     while (q.next()) {
         EquipmentType eq;
         eq.id         = q.value("id").toInt();
         eq.name       = q.value("name").toString();
-        eq.item_id    = q.value("item_id").isNull() ? -1 : q.value("item_id").toInt();
         eq.total_uses = q.value("total_uses").toInt();
         eq.notes      = q.value("notes").toString();
         list << eq;
@@ -562,13 +561,26 @@ bool Database::setSessionEquipment(int session_id, const QList<SessionEquipment>
     QSqlQuery q;
     q.prepare("DELETE FROM session_equipment WHERE session_id=?");
     q.addBindValue(session_id);
-    if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
+    if (!q.exec()) {
+        qDebug() << "DELETE:" << q.lastError().text();
+        m_last_error = q.lastError().text();
+        return false;
+    }
+
     for (const auto& se : equips) {
+        qDebug() << "INSERT:" << session_id
+                 << se.equipment_type_id
+                 << se.uses;
+
         q.prepare("INSERT INTO session_equipment (session_id,equipment_type_id,uses) VALUES (?,?,?)");
         q.addBindValue(session_id);
         q.addBindValue(se.equipment_type_id);
         q.addBindValue(se.uses);
-        if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
+        if (!q.exec()) {
+            qDebug() << "ERRO:" << q.lastError().text();
+            m_last_error = q.lastError().text();
+            return false;
+        }
     }
     return true;
 }

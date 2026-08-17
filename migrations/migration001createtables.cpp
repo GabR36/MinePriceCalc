@@ -92,7 +92,7 @@ bool Migration001CreateTables::up(QSqlDatabase &db)
         CREATE TABLE IF NOT EXISTS session_equipment (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-            equipment_type_id INTEGER NOT NULL REFERENCES equipment_types(id),
+            equipment_type_id INTEGER NOT NULL REFERENCES items(id),
             uses INTEGER NOT NULL DEFAULT 1
         )
     )") && exec(R"(
