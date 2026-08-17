@@ -8,6 +8,9 @@
 #include <QComboBox>
 #include <QTextEdit>
 #include <QTableWidget>
+#include <QDoubleSpinBox>
+#include <QSpinBox>
+#include <QLabel>
 #include "models.h"
 
 class ItemDialog : public QDialog {
@@ -17,6 +20,7 @@ public:
     Item item() const;
 private slots:
     void onEnchantedToggled(bool checked);
+    void onEquipmentToggled(bool checked);
     void onCompositeToggled(bool checked);
     void addRecipeRow(int component_id = -1, double qty = 1.0);
     void removeRecipeRow();
@@ -34,6 +38,9 @@ private:
     QPushButton*  m_remove_recipe;
     int           m_edit_id;
     Item          m_item;
+    QDoubleSpinBox* m_price;
+    QSpinBox*       m_total_uses;
+    QCheckBox*      m_equipment;
 };
 
 class ItemsWidget : public QWidget {

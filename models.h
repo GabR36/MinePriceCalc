@@ -33,6 +33,9 @@ struct Item {
     bool    is_composite    = false;
     PriceSource preferred_price_source = PriceSource::Market;
     QString notes;
+    double  price           = 0.0;
+    bool    is_equipment    = false;
+    int     total_uses      = -1;
 };
 
 struct ItemRecipe {

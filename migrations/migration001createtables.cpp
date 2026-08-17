@@ -38,7 +38,10 @@ bool Migration001CreateTables::up(QSqlDatabase &db)
             base_item_id INTEGER DEFAULT NULL REFERENCES items(id) ON DELETE SET NULL,
             is_composite INTEGER NOT NULL DEFAULT 0,
             preferred_price_source TEXT NOT NULL DEFAULT 'market',
-            notes TEXT NOT NULL DEFAULT ''
+            notes TEXT NOT NULL DEFAULT '',
+            price REAL,
+            is_equipment INTEGER DEFAULT 0,
+            total_uses INTEGER DEFAULT 25
         )
     )") && exec(R"(
         CREATE TABLE IF NOT EXISTS item_recipes (

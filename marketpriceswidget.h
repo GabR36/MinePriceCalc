@@ -5,7 +5,9 @@
 #include <QDialog>
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QSpinBox>
 #include <QLineEdit>
+#include <QLabel>
 
 class MarketPriceDialog : public QDialog {
     Q_OBJECT

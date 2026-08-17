@@ -166,6 +166,9 @@ static Item itemFromQuery(const QSqlQuery& q) {
     it.is_composite = q.value("is_composite").toBool();
     it.preferred_price_source = priceSourceFromString(q.value("preferred_price_source").toString());
     it.notes        = q.value("notes").toString();
+    it.price        = q.value("price").toDouble();
+    it.is_equipment = q.value("is_equipment").toBool();
+    it.total_uses   = q.value("total_uses").toInt();
     return it;
 }
 
@@ -187,8 +190,9 @@ Item Database::getItem(int id) {
 
 int Database::addItem(const Item& item) {
     QSqlQuery q;
-    q.prepare("INSERT INTO items (name,is_enchanted,enchantments,base_item_id,is_composite,preferred_price_source,notes)"
-              " VALUES (?,?,?,?,?,?,?)");
+    q.prepare("INSERT INTO items (name,is_enchanted,enchantments,base_item_id,is_composite,preferred_price_source,notes,"
+              "price, is_equipment, total_uses)"
+              " VALUES (?,?,?,?,?,?,?,?,?,?)");
     q.addBindValue(item.name);
     q.addBindValue(item.is_enchanted ? 1 : 0);
     q.addBindValue(item.enchantments);
@@ -196,6 +200,9 @@ int Database::addItem(const Item& item) {
     q.addBindValue(item.is_composite ? 1 : 0);
     q.addBindValue(priceSourceToString(item.preferred_price_source));
     q.addBindValue(item.notes);
+    q.addBindValue(item.price);
+    q.addBindValue(item.is_equipment);
+    q.addBindValue(item.total_uses);
     if (!q.exec()) { m_last_error = q.lastError().text(); return -1; }
     return q.lastInsertId().toInt();
 }
@@ -203,7 +210,7 @@ int Database::addItem(const Item& item) {
 bool Database::updateItem(const Item& item) {
     QSqlQuery q;
     q.prepare("UPDATE items SET name=?,is_enchanted=?,enchantments=?,base_item_id=?,is_composite=?,"
-              "preferred_price_source=?,notes=? WHERE id=?");
+              "preferred_price_source=?,notes=?,price=?,is_equipment=?,total_uses=? WHERE id=?");
     q.addBindValue(item.name);
     q.addBindValue(item.is_enchanted ? 1 : 0);
     q.addBindValue(item.enchantments);
@@ -211,6 +218,9 @@ bool Database::updateItem(const Item& item) {
     q.addBindValue(item.is_composite ? 1 : 0);
     q.addBindValue(priceSourceToString(item.preferred_price_source));
     q.addBindValue(item.notes);
+    q.addBindValue(item.price);
+    q.addBindValue(item.is_equipment);
+    q.addBindValue(item.total_uses);
     q.addBindValue(item.id);
     if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
     return true;

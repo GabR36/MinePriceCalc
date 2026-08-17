@@ -81,6 +81,26 @@ ItemDialog::ItemDialog(QWidget* parent, int edit_id)
     recipe_layout->addWidget(m_recipe_table);
     recipe_layout->addLayout(recipe_btns);
 
+    m_equipment = new QCheckBox("Is equipment");
+    form->addRow("", m_equipment);
+
+    m_total_uses = new QSpinBox;
+    m_total_uses->setMinimum(1);
+    m_total_uses->setMaximum(999999);
+    m_total_uses->setValue(25);
+    m_total_uses->setEnabled(false);
+    form->addRow("Total uses before breaking:", m_total_uses);
+
+    auto* hint = new QLabel("<i>Regular anvil: 25 uses per stage (3 stages = 75 total)</i>");
+    form->addRow("", hint);
+
+    m_price = new QDoubleSpinBox;
+    m_price->setMinimum(0.0);
+    m_price->setMaximum(9999999.0);
+    m_price->setDecimals(4);
+    m_price->setSingleStep(0.1);
+    form->addRow("Lowest price found:", m_price);
+
     auto* btns = new QHBoxLayout;
     auto* ok  = new QPushButton("OK");
     auto* can = new QPushButton("Cancel");
@@ -99,6 +119,7 @@ ItemDialog::ItemDialog(QWidget* parent, int edit_id)
     connect(m_remove_recipe, &QPushButton::clicked, this, &ItemDialog::removeRecipeRow);
     connect(ok,  &QPushButton::clicked, this, &ItemDialog::accept);
     connect(can, &QPushButton::clicked, this, &QDialog::reject);
+    connect(m_equipment, &QCheckBox::toggled, this, &ItemDialog::onEquipmentToggled);
 
     // Load existing data
     if (edit_id >= 0) {
@@ -107,6 +128,9 @@ ItemDialog::ItemDialog(QWidget* parent, int edit_id)
         m_notes->setPlainText(it.notes);
         m_enchanted->setChecked(it.is_enchanted);
         m_enchantments->setText(it.enchantments);
+        m_price->setValue(it.price);
+        m_equipment->setChecked(it.is_equipment);
+        m_total_uses->setValue(it.total_uses);
         if (it.base_item_id >= 0) {
             int idx = m_base_item->findData(it.base_item_id);
             if (idx >= 0) m_base_item->setCurrentIndex(idx);
@@ -125,6 +149,11 @@ ItemDialog::ItemDialog(QWidget* parent, int edit_id)
 void ItemDialog::onEnchantedToggled(bool checked) {
     m_enchantments->setEnabled(checked);
     m_base_item->setEnabled(checked);
+}
+
+void ItemDialog::onEquipmentToggled(bool checked)
+{
+    m_total_uses->setEnabled(checked);
 }
 
 void ItemDialog::onCompositeToggled(bool checked) {
@@ -183,6 +212,9 @@ void ItemDialog::accept() {
     m_item.is_composite    = m_composite->isChecked();
     m_item.preferred_price_source = priceSourceFromString(m_price_source->currentData().toString());
     m_item.notes           = m_notes->toPlainText().trimmed();
+    m_item.price           = m_price->value();
+    m_item.is_equipment    = m_equipment->isChecked();
+    m_item.total_uses      = m_total_uses->value();
 
     QDialog::accept();
 }
@@ -217,8 +249,8 @@ ItemsWidget::ItemsWidget(QWidget* parent) : QWidget(parent) {
     layout->addLayout(search_layout);
 
     m_table = new QTableWidget;
-    m_table->setColumnCount(6);
-    m_table->setHorizontalHeaderLabels({"ID", "Name", "Enchanted", "Enchantments", "Composite", "Price Source"});
+    m_table->setColumnCount(4);
+    m_table->setHorizontalHeaderLabels({"ID", "Name", "Price", "Notes"});
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -236,15 +268,14 @@ ItemsWidget::ItemsWidget(QWidget* parent) : QWidget(parent) {
 
 void ItemsWidget::refresh() {
     m_table->setRowCount(0);
+
     for (const auto& it : Database::instance().getItems()) {
         int row = m_table->rowCount();
         m_table->insertRow(row);
         m_table->setItem(row, 0, new QTableWidgetItem(QString::number(it.id)));
         m_table->setItem(row, 1, new QTableWidgetItem(it.name));
-        m_table->setItem(row, 2, new QTableWidgetItem(it.is_enchanted ? "Yes" : ""));
-        m_table->setItem(row, 3, new QTableWidgetItem(it.enchantments));
-        m_table->setItem(row, 4, new QTableWidgetItem(it.is_composite ? "Yes" : ""));
-        m_table->setItem(row, 5, new QTableWidgetItem(priceSourceToString(it.preferred_price_source)));
+        m_table->setItem(row, 2, new QTableWidgetItem(QString::number(it.price)));
+        m_table->setItem(row, 3, new QTableWidgetItem(it.notes));
     }
 
     filterItems();
