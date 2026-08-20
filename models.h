@@ -45,22 +45,6 @@ struct ItemRecipe {
     double quantity     = 1.0;
 };
 
-struct MarketPrice {
-    int     id         = -1;
-    int     item_id    = -1;
-    double  price      = 0.0;
-    QString updated_at;
-    QString notes;
-};
-
-struct EquipmentType {
-    int     id          = -1;
-    QString name;
-    int     item_id     = -1;   // -1 se não vinculado a item cadastrado
-    int     total_uses  = 25;
-    QString notes;
-};
-
 struct Technique {
     int     id          = -1;
     QString name;
@@ -117,7 +101,6 @@ struct AvgSessionItem {
 };
 
 struct AvgEquipmentUse {
-    int     equipment_type_id;
     QString equipment_name;
     int     equipment_item_id;  // item associado ao equipamento
     double  avg_uses;

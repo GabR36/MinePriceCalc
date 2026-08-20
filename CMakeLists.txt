@@ -14,8 +14,8 @@ set(SOURCES
     database.cpp
     mainwindow.cpp
     itemswidget.cpp
-    marketpriceswidget.cpp
-    equipmentwidget.cpp
+
+
     techniqueswidget.cpp
     sessionswidget.cpp
     calculatorwidget.cpp
@@ -27,8 +27,8 @@ set(HEADERS
     database.h
     mainwindow.h
     itemswidget.h
-    marketpriceswidget.h
-    equipmentwidget.h
+
+
     techniqueswidget.h
     sessionswidget.h
     calculatorwidget.h

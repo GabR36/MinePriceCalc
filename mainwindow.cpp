@@ -1,7 +1,5 @@
 #include "mainwindow.h"
 #include "itemswidget.h"
-#include "marketpriceswidget.h"
-#include "equipmentwidget.h"
 #include "techniqueswidget.h"
 #include "sessionswidget.h"
 #include "calculatorwidget.h"
@@ -16,8 +14,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setCentralWidget(m_tabs);
 
     m_tabs->addTab(new ItemsWidget(m_tabs),        "Items");
-    m_tabs->addTab(new MarketPricesWidget(m_tabs), "Market Prices");
-    m_tabs->addTab(new EquipmentWidget(m_tabs),    "Equipment");
     m_tabs->addTab(new TechniquesWidget(m_tabs),   "Techniques");
     m_tabs->addTab(new SessionsWidget(m_tabs),     "Sessions");
 

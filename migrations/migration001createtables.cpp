@@ -51,22 +51,6 @@ bool Migration001CreateTables::up(QSqlDatabase &db)
             quantity REAL NOT NULL
         )
     )") && exec(R"(
-        CREATE TABLE IF NOT EXISTS market_prices (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            item_id INTEGER NOT NULL UNIQUE REFERENCES items(id) ON DELETE CASCADE,
-            price REAL NOT NULL,
-            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-            notes TEXT NOT NULL DEFAULT ''
-        )
-    )") && exec(R"(
-        CREATE TABLE IF NOT EXISTS equipment_types (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            item_id INTEGER DEFAULT NULL REFERENCES items(id) ON DELETE SET NULL,
-            total_uses INTEGER NOT NULL DEFAULT 25,
-            notes TEXT NOT NULL DEFAULT ''
-        )
-    )") && exec(R"(
         CREATE TABLE IF NOT EXISTS techniques (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,

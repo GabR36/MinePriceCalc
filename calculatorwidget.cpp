@@ -182,7 +182,7 @@ void CalculatorWidget::showAverageSession(const AverageSession& avg) {
         // Get total_uses
         int total_uses = 1;
         for (const auto& eq : Database::instance().getEquipmentTypes()) {
-            if (eq.id == aeu.equipment_type_id) { total_uses = eq.total_uses; break; }
+            if (eq.id == aeu.equipment_item_id) { total_uses = eq.total_uses; break; }
         }
         if (eq_price >= 0 && total_uses > 0) {
             depr_per_use = eq_price / total_uses;

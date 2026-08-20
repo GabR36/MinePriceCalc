@@ -23,17 +23,8 @@ public:
     QList<ItemRecipe> getRecipes(int item_id);
     bool              setRecipes(int item_id, const QList<ItemRecipe>& recipes);
 
-    // Market prices
-    QList<MarketPrice> getMarketPrices();
-    double             getMarketPrice(int item_id);   // -1 se não encontrado
-    bool               setMarketPrice(int item_id, double price, const QString& notes = "");
-    bool               deleteMarketPrice(int id);
-
     // Equipment
-    QList<EquipmentType> getEquipmentTypes();
-    int                  addEquipmentType(const EquipmentType& eq);
-    bool                 updateEquipmentType(const EquipmentType& eq);
-    bool                 deleteEquipmentType(int id);
+    QList<Item> getEquipmentTypes();
 
     // Techniques
     QList<Technique> getTechniques();

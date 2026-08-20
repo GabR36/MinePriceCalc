@@ -268,100 +268,6 @@ bool Database::setRecipes(int item_id, const QList<ItemRecipe>& recipes) {
     return true;
 }
 
-// ---- Market prices ----
-
-QList<MarketPrice> Database::getMarketPrices() {
-    QList<MarketPrice> list;
-    QSqlQuery q("SELECT * FROM market_prices ORDER BY updated_at DESC");
-    while (q.next()) {
-        MarketPrice mp;
-        mp.id         = q.value("id").toInt();
-        mp.item_id    = q.value("item_id").toInt();
-        mp.price      = q.value("price").toDouble();
-        mp.updated_at = q.value("updated_at").toString();
-        mp.notes      = q.value("notes").toString();
-        list << mp;
-    }
-    return list;
-}
-
-double Database::getMarketPrice(int item_id) {
-    QSqlQuery q;
-    q.prepare("SELECT price FROM market_prices WHERE item_id=?");
-    q.addBindValue(item_id);
-    q.exec();
-    if (q.next()) return q.value(0).toDouble();
-    return -1.0;
-}
-
-bool Database::setMarketPrice(int item_id, double price, const QString& notes) {
-    QSqlQuery q;
-    q.prepare("INSERT INTO market_prices (item_id,price,notes,updated_at)"
-              " VALUES (?,?,?,datetime('now'))"
-              " ON CONFLICT(item_id) DO UPDATE SET price=excluded.price,"
-              " notes=excluded.notes, updated_at=excluded.updated_at");
-    q.addBindValue(item_id);
-    q.addBindValue(price);
-    q.addBindValue(notes);
-    if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
-    return true;
-}
-
-bool Database::deleteMarketPrice(int id) {
-    QSqlQuery q;
-    q.prepare("DELETE FROM market_prices WHERE id=?");
-    q.addBindValue(id);
-    if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
-    return true;
-}
-
-// ---- Equipment types ----
-
-QList<EquipmentType> Database::getEquipmentTypes() {
-    QList<EquipmentType> list;
-    QSqlQuery q("SELECT * FROM items WHERE items.is_equipment = 1 ORDER BY name");
-    while (q.next()) {
-        EquipmentType eq;
-        eq.id         = q.value("id").toInt();
-        eq.name       = q.value("name").toString();
-        eq.total_uses = q.value("total_uses").toInt();
-        eq.notes      = q.value("notes").toString();
-        list << eq;
-    }
-    return list;
-}
-
-int Database::addEquipmentType(const EquipmentType& eq) {
-    QSqlQuery q;
-    q.prepare("INSERT INTO equipment_types (name,item_id,total_uses,notes) VALUES (?,?,?,?)");
-    q.addBindValue(eq.name);
-    q.addBindValue(eq.item_id < 0 ? QVariant() : eq.item_id);
-    q.addBindValue(eq.total_uses);
-    q.addBindValue(eq.notes);
-    if (!q.exec()) { m_last_error = q.lastError().text(); return -1; }
-    return q.lastInsertId().toInt();
-}
-
-bool Database::updateEquipmentType(const EquipmentType& eq) {
-    QSqlQuery q;
-    q.prepare("UPDATE equipment_types SET name=?,item_id=?,total_uses=?,notes=? WHERE id=?");
-    q.addBindValue(eq.name);
-    q.addBindValue(eq.item_id < 0 ? QVariant() : eq.item_id);
-    q.addBindValue(eq.total_uses);
-    q.addBindValue(eq.notes);
-    q.addBindValue(eq.id);
-    if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
-    return true;
-}
-
-bool Database::deleteEquipmentType(int id) {
-    QSqlQuery q;
-    q.prepare("DELETE FROM equipment_types WHERE id=?");
-    q.addBindValue(id);
-    if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
-    return true;
-}
-
 // ---- Techniques ----
 
 QList<Technique> Database::getTechniques() {
@@ -643,13 +549,15 @@ QList<SellableItem> Database::getSellableItems() {
         "ORDER BY i.name"
     );
     while (q.next()) {
+        int item_id = q.value("item_id").toInt();
+        Item item = getItem(item_id);
         SellableItem si;
-        si.item_id        = q.value("item_id").toInt();
+        si.item_id        = item_id;
         si.item_name      = q.value("item_name").toString();
         si.technique_id   = q.value("technique_id").toInt();
         si.technique_name = q.value("technique_name").toString();
         si.own_price      = q.value("own_price").toDouble();
-        si.market_price   = getMarketPrice(si.item_id);
+        si.market_price   = item.price;
         list << si;
     }
     return list;
@@ -695,25 +603,34 @@ double Database::getEffectivePrice(int item_id, int exclude_technique_id) {
         double p = getOwnPrice(item_id, exclude_technique_id);
         if (p >= 0) return p;
         // fallback: mercado
-        p = getMarketPrice(item_id);
+        p = item.price;
         if (p >= 0) return p;
         return getRecipePrice(item_id, 0, exclude_technique_id);
     }
     case PriceSource::Recipe: {
         double p = getRecipePrice(item_id, 0, exclude_technique_id);
         if (p >= 0) return p;
-        return getMarketPrice(item_id);
+        return item.price;
     }
     default: // Market
-        double p = getMarketPrice(item_id);
+        double p = item.price;
         if (p >= 0) return p;
         // Se é enchanted, tenta base
-        if (item.is_enchanted && item.base_item_id >= 0)
-            p = getMarketPrice(item.base_item_id);
+        if (item.is_enchanted && item.base_item_id >= 0) {
+            Item enchanted_item = getItem(item.base_item_id);
+            p = enchanted_item.price;
+        }
         if (p >= 0) return p;
         // fallback: receita
         return getRecipePrice(item_id, 0, exclude_technique_id);
     }
+}
+
+QList<Item> Database::getEquipmentTypes() {
+    QList<Item> list;
+    QSqlQuery q("SELECT * FROM items WHERE items.is_equipment = 1 ORDER BY name");
+    while (q.next()) list << itemFromQuery(q);
+    return list;
 }
 
 AverageSession Database::calculateAverageSession(int technique_id) {
@@ -749,23 +666,23 @@ AverageSession Database::calculateAverageSession(int technique_id) {
     }
 
     // Acumula equipment por equipment_type_id
+    auto equip_types = getEquipmentTypes();
+    QMap<int, Item> equip_map;
+    for (const auto& eq : equip_types) equip_map[eq.id] = eq;
+
     QMap<int, double> equip_totals;
     for (const auto& s : sessions) {
         for (const auto& se : getSessionEquipment(s.id)) {
             equip_totals[se.equipment_type_id] += se.uses;
         }
     }
-    auto equip_types = getEquipmentTypes();
-    QMap<int, EquipmentType> equip_map;
-    for (const auto& eq : equip_types) equip_map[eq.id] = eq;
 
     for (auto it = equip_totals.begin(); it != equip_totals.end(); ++it) {
         AvgEquipmentUse aeu;
-        aeu.equipment_type_id = it.key();
         aeu.avg_uses          = it.value() / n;
         auto& eq = equip_map[it.key()];
         aeu.equipment_name    = eq.name;
-        aeu.equipment_item_id = eq.item_id;
+        aeu.equipment_item_id = eq.id;
         avg.equipment_uses << aeu;
     }
 
@@ -784,19 +701,19 @@ PriceCalculationResult Database::calculatePrice(const AverageSession& avg) {
 
     // Custo de depreciação de equipamentos
     for (const auto& aeu : avg.equipment_uses) {
+        qDebug() << "testk";
+        qDebug() << aeu.equipment_item_id;
+        qDebug() << aeu.avg_uses << aeu.equipment_name;
         if (aeu.equipment_item_id < 0) continue;
         double eq_price = getEffectivePrice(aeu.equipment_item_id, excl);
+        qDebug() << eq_price;
         if (eq_price < 0) continue;
         // Custo = (preço / usos_totais) * usos_médios
-        // Precisa do total_uses do equipment type
-        QSqlQuery q;
-        q.prepare("SELECT total_uses FROM equipment_types WHERE id=?");
-        q.addBindValue(aeu.equipment_type_id);
-        q.exec();
-        if (!q.next()) continue;
-        int total_uses = q.value(0).toInt();
+        Item itemEq = getItem(aeu.equipment_item_id);
+        int total_uses = itemEq.total_uses;
         if (total_uses <= 0) continue;
         double depr = (eq_price / total_uses) * aeu.avg_uses;
+        qDebug() << "depr " << depr;
         result.depreciation_cost += depr;
     }
 
