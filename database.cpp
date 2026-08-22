@@ -523,15 +523,16 @@ double Database::getOwnPrice(int item_id, int exclude_technique_id) {
     return -1.0;
 }
 
-bool Database::setOwnPrice(int item_id, int technique_id, double price) {
+bool Database::setOwnPrice(int item_id, int technique_id, double price, double profit_rate) {
     QSqlQuery q;
-    q.prepare("INSERT INTO own_prices (item_id,technique_id,price,calculated_at)"
-              " VALUES (?,?,?,datetime('now'))"
+    q.prepare("INSERT INTO own_prices (item_id,technique_id,price,calculated_at,profit_rate)"
+              " VALUES (?,?,?,datetime('now'),?)"
               " ON CONFLICT(item_id) DO UPDATE SET price=excluded.price,"
               " technique_id=excluded.technique_id, calculated_at=excluded.calculated_at");
     q.addBindValue(item_id);
     q.addBindValue(technique_id);
     q.addBindValue(price);
+    q.addBindValue(profit_rate);
     if (!q.exec()) { m_last_error = q.lastError().text(); return false; }
     return true;
 }
@@ -540,12 +541,11 @@ QList<SellableItem> Database::getSellableItems() {
     QList<SellableItem> list;
     // Só retorna itens onde preço próprio <= preço de mercado (ou sem preço de mercado)
     QSqlQuery q(
-        "SELECT op.item_id, i.name AS item_name, op.technique_id, t.name AS technique_name, op.price AS own_price "
+        "SELECT op.item_id, i.name AS item_name, op.technique_id, t.name AS technique_name, "
+        "op.price AS own_price, op.profit_rate "
         "FROM own_prices op "
         "JOIN items i ON i.id = op.item_id "
         "JOIN techniques t ON t.id = op.technique_id "
-        "LEFT JOIN market_prices mp ON mp.item_id = op.item_id "
-        "WHERE mp.price IS NULL OR op.price <= mp.price "
         "ORDER BY i.name"
     );
     while (q.next()) {
@@ -558,7 +558,9 @@ QList<SellableItem> Database::getSellableItems() {
         si.technique_name = q.value("technique_name").toString();
         si.own_price      = q.value("own_price").toDouble();
         si.market_price   = item.price;
+        si.profit_rate    = q.value("profit_rate").toDouble();
         list << si;
+        qDebug() << item_id << q.value("item_name").toString() << q.value("profit_rate").toDouble();
     }
     return list;
 }
@@ -782,10 +784,15 @@ PriceCalculationResult Database::calculatePrice(const AverageSession& avg) {
         for (const auto& fi : free_items) soma_q += fi.quantity;
         if (soma_q <= 0) break;
 
+        qDebug() << "soma_q: " << soma_q;
+        qDebug() << "value_remaining: " << value_remaining;
+
         QList<FreeItem> still_free;
         for (const auto& fi : free_items) {
             double p_provisional = (fi.quantity / soma_q) * value_remaining;
             double p_per_unit    = (fi.quantity > 0) ? p_provisional / fi.quantity : 0;
+
+            qDebug() << fi.idx << fi.quantity << fi.market_price_max << p_per_unit;
             if (p_per_unit > fi.market_price_max) {
                 // Satura no preço de mercado
                 income_results[fi.idx].price_per_unit  = fi.market_price_max;
@@ -800,7 +807,8 @@ PriceCalculationResult Database::calculatePrice(const AverageSession& avg) {
         free_items = still_free;
     }
     // Distribui o restante entre os livres não saturados
-    if (!free_items.isEmpty()) {
+    if (!free_items.isEmpty() && result.remaining_value >= 0) {
+        qDebug() << "free_items not empty";
       result.can_produce = true;
       double soma_q = 0;
       for (const auto& fi : free_items) soma_q += fi.quantity;
@@ -812,6 +820,8 @@ PriceCalculationResult Database::calculatePrice(const AverageSession& avg) {
 	income_results[fi.idx].capped_at_market= false;
       }
     }
+
+    result.profit_rate = result.remaining_value / (result.depreciation_cost + result.total_expense_cost);
 
     result.income_items = income_results;
     return result;

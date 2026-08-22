@@ -17,9 +17,8 @@ SellListWidget::SellListWidget(QWidget* parent) : QWidget(parent) {
     top->addWidget(btn_refresh);
     layout->addLayout(top);
 
-    m_table = new QTableWidget(0, 5);
-    m_table->setHorizontalHeaderLabels({"Item", "Technique", "Production Price", "Market Price", "Difference"});
-    m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_table = new QTableWidget(0, 6);
+    m_table->setHorizontalHeaderLabels({"Item", "Technique", "Production Price", "Market Price", "Difference", "Profit Rate"});
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setAlternatingRowColors(true);
@@ -36,8 +35,9 @@ void SellListWidget::refresh() {
     m_table->setRowCount(0);
 
     const auto items = Database::instance().getSellableItems();
-
+    qDebug() << "refresh";
     for (const auto& si : items) {
+        qDebug() << "sellableitems: " << si.profit_rate << si.item_id << si.item_name;
         int row = m_table->rowCount();
         m_table->insertRow(row);
 
@@ -71,6 +71,15 @@ void SellListWidget::refresh() {
             diff_item->setText("—");
         }
         m_table->setItem(row, 4, diff_item);
+
+        auto* profit_item = new QTableWidgetItem;
+        if (si.market_price > 0) {
+            profit_item->setData(Qt::DisplayRole, QString("%1%").arg(si.profit_rate*100, 0, 'f', 1));
+            profit_item->setData(Qt::UserRole, si.profit_rate*100);
+        } else {
+            profit_item->setText("—");
+        }
+        m_table->setItem(row, 5, profit_item);
     }
 
     m_table->setSortingEnabled(true);

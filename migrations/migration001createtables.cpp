@@ -85,7 +85,8 @@ bool Migration001CreateTables::up(QSqlDatabase &db)
             item_id INTEGER NOT NULL UNIQUE REFERENCES items(id) ON DELETE CASCADE,
             technique_id INTEGER NOT NULL REFERENCES techniques(id) ON DELETE CASCADE,
             price REAL NOT NULL,
-            calculated_at TEXT NOT NULL DEFAULT (datetime('now'))
+            calculated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            profit_rate REAL NOT NULL
         )
     )");
 }

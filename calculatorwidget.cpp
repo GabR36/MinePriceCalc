@@ -90,10 +90,14 @@ CalculatorWidget::CalculatorWidget(QWidget* parent) : QWidget(parent) {
     m_lbl_depreciation  = new QLabel("-");
     m_lbl_remaining     = new QLabel("-");
     m_lbl_remaining->setStyleSheet("font-weight: bold; font-size: 14px;");
+    m_lbl_can_produce   = new QLabel("-");
+    m_lbl_profit_rate   = new QLabel("-");
     sg_layout->addRow("Total value (time × melt):", m_lbl_total_value);
     sg_layout->addRow("(-) Expense cost:", m_lbl_expense_cost);
     sg_layout->addRow("(-) Equipment depreciation:", m_lbl_depreciation);
     sg_layout->addRow("(=) Remaining value to distribute:", m_lbl_remaining);
+    sg_layout->addRow("Can Produce?", m_lbl_can_produce);
+    sg_layout->addRow("Profit Rate:", m_lbl_profit_rate);
     right_layout->addWidget(summary_group);
 
     right_layout->addWidget(new QLabel("Expenses (cost per item):"));
@@ -214,6 +218,8 @@ void CalculatorWidget::showPriceResult(const PriceCalculationResult& result, con
         m_lbl_remaining->setStyleSheet("font-weight:bold;font-size:14px;color:green;");
     m_lbl_remaining->setText(remaining_str);
 
+    m_lbl_profit_rate->setText(QString::number(result.profit_rate, 'f', 4));
+
     // Expense items
     m_expense_result_table->setRowCount(0);
     for (const auto& ipr : result.expense_items) {
@@ -245,6 +251,13 @@ void CalculatorWidget::showPriceResult(const PriceCalculationResult& result, con
             saturado_item->setBackground(QColor(255, 255, 180));
         m_income_result_table->setItem(row, 4, saturado_item);
     }
+
+    QString can_produce_str = result.can_produce ? "Yes" : "No";
+    if (can_produce_str != "Yes")
+        m_lbl_can_produce->setStyleSheet("font-weight:bold;font-size:14px;color:red;");
+    else
+        m_lbl_can_produce->setStyleSheet("font-weight:bold;font-size:14px;color:green;");
+    m_lbl_can_produce->setText(can_produce_str);
 }
 
 void CalculatorWidget::saveOwnPrices() {
@@ -259,7 +272,7 @@ void CalculatorWidget::saveOwnPrices() {
     int count = 0;
     for (const auto& ipr : m_last_result.income_items) {
         if (ipr.price_per_unit > 0) {
-            Database::instance().setOwnPrice(ipr.item_id, tech_id, ipr.price_per_unit);
+            Database::instance().setOwnPrice(ipr.item_id, tech_id, ipr.price_per_unit, m_last_result.profit_rate);
             // Mark item to use own price as cost in other techniques
             Item it = Database::instance().getItem(ipr.item_id);
             if (it.id >= 0 && it.preferred_price_source != PriceSource::Own) {

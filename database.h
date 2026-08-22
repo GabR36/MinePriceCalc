@@ -56,7 +56,7 @@ public:
     QList<OwnPrice>     getOwnPrices();
     QList<SellableItem> getSellableItems();
     double          getOwnPrice(int item_id, int exclude_technique_id = -1);   // -1 se não encontrado
-    bool            setOwnPrice(int item_id, int technique_id, double price);
+    bool            setOwnPrice(int item_id, int technique_id, double price, double profit_rate);
     bool            deleteOwnPrice(int item_id);
     bool            deleteOwnPricesByTechnique(int technique_id);
 

@@ -89,6 +89,7 @@ struct SellableItem {
     QString technique_name;
     double  own_price;
     double  market_price;   // -1 se não disponível
+    double  profit_rate;
 };
 
 // ---- Resultados de cálculo ----
@@ -129,7 +130,8 @@ struct PriceCalculationResult {
     double total_expense_cost   = 0.0;
     double depreciation_cost    = 0.0;
     double remaining_value      = 0.0;
+    double profit_rate          = 0.0;
     QList<ItemPriceResult> expense_items;
     QList<ItemPriceResult> income_items;
-  bool can_produce = false;
+    bool can_produce = false;
 };

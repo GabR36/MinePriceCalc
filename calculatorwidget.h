@@ -40,6 +40,8 @@ private:
     QLabel*       m_lbl_expense_cost;
     QLabel*       m_lbl_depreciation;
     QLabel*       m_lbl_remaining;
+    QLabel*       m_lbl_can_produce;
+    QLabel*       m_lbl_profit_rate;
     QTableWidget* m_expense_result_table;
     QTableWidget* m_income_result_table;
 
