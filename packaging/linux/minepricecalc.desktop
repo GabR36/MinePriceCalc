@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=MinePriceCalc
+GenericName=Minecraft Price Calculator
+Comment=Production cost calculator for Minecraft items
+Comment[pt_BR]=Calculadora de custo de produção de itens do Minecraft
+Exec=minepricecalc
+Icon=minepricecalc
+Terminal=false
+Categories=Utility;Calculator;Qt;
+Keywords=minecraft;price;calculator;

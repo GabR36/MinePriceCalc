@@ -66,7 +66,26 @@ cmake ..
 make -j$(nproc)
 ```
 
-The database (`minepricecalc.db`) is automatically created in the same directory as the executable on first run.
+The database (`minepricecalc.db`) is automatically created on first run in the user data directory
+(`~/.local/share/MinePriceCalc/MinePriceCalc/` on Linux, `%APPDATA%\MinePriceCalc\MinePriceCalc\` on Windows).
+
+## Installers
+
+Packaging files live in `packaging/`. Each script builds from the local source tree.
+
+| System                        | Command                                                        | Output                          |
+| ----------------------------- | -------------------------------------------------------------- | ------------------------------- |
+| Debian / Ubuntu / Mint        | `packaging/debian/build.sh [--install]`                        | `build-deb/minepricecalc_*.deb` |
+| Fedora / RHEL                 | `packaging/fedora/build.sh [--install]`                        | `build-rpm/RPMS/*/*.rpm`        |
+| Arch / Manjaro                | `cd packaging/arch && makepkg -si`                             | `packaging/arch/*.pkg.tar.zst`  |
+| Windows (Developer PowerShell)| `.\packaging\windows\build.ps1 -QtDir C:\Qt\6.8.0\msvc2022_64` | `build-win/minepricecalc-*-win64.exe` (+ `.zip`) |
+
+The Windows installer needs Qt 6 (MSVC 64-bit), Visual Studio 2022, CMake and NSIS (`winget install NSIS.NSIS`).
+It bundles the Qt DLLs and creates Start menu and desktop shortcuts.
+
+Packages are built against the distro's Qt libraries, so build on the same distro version you'll install on.
+
+To install directly without a package: `cmake --install build --prefix /usr/local` (as root).
 
 ## Project Structure
 

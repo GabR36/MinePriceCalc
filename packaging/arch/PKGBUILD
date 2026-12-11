@@ -1,0 +1,27 @@
+# Maintainer: MinePriceCalc
+# Constrói a partir da árvore de código local (este repositório).
+# Uso: cd packaging/arch && makepkg -si
+pkgname=minepricecalc
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Production cost calculator for Minecraft items"
+arch=('x86_64' 'aarch64')
+url="https://github.com/GabR36/MinePriceCalc"
+license=('GPL-3.0-or-later')
+depends=('qt6-base' 'hicolor-icon-theme')
+makedepends=('cmake')
+source=()
+sha256sums=()
+
+_srcroot="$(cd "$startdir/../.." && pwd)"
+
+build() {
+    cmake -S "$_srcroot" -B build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build build --parallel
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+}
